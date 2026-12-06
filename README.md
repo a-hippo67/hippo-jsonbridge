@@ -354,12 +354,14 @@ jsonbridge-v<ver>.zip          发布目录压缩包 zip of the folder
 jsonbridge-<ver>-win64.msi     MSI 安装包（写注册表 Path + 开始菜单） installer (PATH + start menu)
 ```
 
-**extend/ 是活的**：exe 启动时自动加载旁边的 `extend/` 目录，同名格式处理器会覆盖内置版本——改 `extend/png.py` 立即生效，不用重新打包。MSI 由 cx_Freeze 生成（升级码固定，重复安装即升级）；带 `--add_to_path`，装完直接 `jsonbridge --help`。**GUI 首次启动可选界面语言（中文 / English），之后在工具栏随时切换。**
+**extend/ 是活的**：exe 启动时自动加载旁边的 `extend/` 目录，同名格式处理器会覆盖内置版本——改 `extend/png.py` 立即生效，不用重新打包。MSI 由 cx_Freeze 生成（升级码固定，重复安装即升级）；带 `--add_to_path`，装完直接 `jsonbridge --help`。**GUI 首次启动可选界面语言（中文 / English），之后在工具栏随时切换。MSI 支持安装时语言：默认英文，内嵌 zh-CN 变换，按系统区域自动显示中文/英文；也可用 `msiexec /i jsonbridge-<ver>-win64.msi TRANSFORMS=:2052` 强制中文。**
 
 **extend/ is alive**: the exe auto-loads the sibling `extend/` folder and same-named
 handlers override built-ins — edit `extend/png.py` and it takes effect immediately, no
 repackaging. The MSI comes from cx_Freeze (fixed upgrade code; reinstalling upgrades);
 `add_to_path` makes `jsonbridge --help` work right after install. **The GUI asks for the
-UI language (中文 / English) at first launch and can switch anytime from the toolbar.**
+UI language (中文 / English) at first launch and can switch anytime from the toolbar. The
+MSI is language-aware: English base with an embedded zh-CN transform, auto-selected by
+system region; force Chinese with `msiexec /i jsonbridge-<ver>-win64.msi TRANSFORMS=:2052`.**
 
 仓库地址 / Repository: https://github.com/a-hippo67/hippo-jsonbridge
