@@ -1,6 +1,6 @@
-"""qtgui 能力层回归：Office 摘要 / 图片 / 3D 互转 / HTML→docx。
+"""qtgui 能力层回归：Office 摘要 / 图片 / 3D 互转 / HTML→docx。  / qtgui capability-layer regression: Office summary / images / 3D interconversion / HTML->docx.  / qtgui capability-layer regression: Office summary / images / 3D interconversion / HTML->docx.
 
-跑法：python tests/test_qtgui_tools.py（无需显示器、无需 Qt）
+跑法：python tests/test_qtgui_tools.py（无需显示器、无需 Qt）  / Run: python tests/test_qtgui_tools.py (no display, no Qt needed)  / Run: python tests/test_qtgui_tools.py (no display, no Qt needed)
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ class TestOfficeSummary(TempCase):
         self.assertEqual(len(s["slide_list"][0]["texts"]) <= 4, True)
 
     def test_office_to_json_semantic_and_media_gzip(self):
-        """office→json 三种模式：语义 / 完整包+副文件 / gzip。"""
+        """office→json 三种模式：语义 / 完整包+副文件 / gzip。 / office->json three modes: semantic / full-package+sidecars / gzip. / office->json three modes: semantic / full-package+sidecars / gzip."""
         import gzip as gz
         import hashlib
         import json as json_mod
@@ -62,19 +62,19 @@ class TestOfficeSummary(TempCase):
         with zipfile.ZipFile(src) as zf:
             expect = {n: hashlib.sha256(zf.read(n)).hexdigest() for n in zf.namelist()}
 
-        # 语义视图
+        # 语义视图  / semantic view  / semantic view
         rep = tools.office_to_json(src, os.path.join(self.tmp, "sem.json"))
         self.assertEqual(rep["mode"], "semantic")
         self.assertEqual(rep["media_sidecars"], 0)
         with open(rep["output"], "r", encoding="utf-8") as fh:
             self.assertEqual(json_mod.load(fh)["kind"], "word")
 
-        # 完整包 + 副文件
+        # 完整包 + 副文件  / full package + sidecars  / full package + sidecars
         rep = tools.office_to_json(src, os.path.join(self.tmp, "full.json"),
                                    full=True, media=True)
         self.assertGreater(rep["media_sidecars"], 0)
         self.assertTrue(os.path.isdir(os.path.join(self.tmp, "media")))
-        # 反向还原：逐 part 字节一致（走同一能力层依赖的 jsonio）
+        # 反向还原：逐 part 字节一致（走同一能力层依赖的 jsonio）  / reverse restore: byte-identical per part (via the same jsonio the capability layer depends on)  / reverse restore: byte-identical per part (via the same jsonio the capability layer depends on)
         from ooxml_bridge import jsonio as oj
         from jsontool import sidefile
         with open(rep["output"], "r", encoding="utf-8") as fh:
@@ -87,7 +87,7 @@ class TestOfficeSummary(TempCase):
             got = {n: hashlib.sha256(zf.read(n)).hexdigest() for n in zf.namelist()}
         self.assertEqual(expect, got)
 
-        # gzip 输出
+        # gzip 输出  / gzip output  / gzip output
         rep = tools.office_to_json(src, os.path.join(self.tmp, "g.json"),
                                    full=True, gzip_out=True)
         self.assertTrue(rep["output"].endswith(".json.gz"))
@@ -149,7 +149,7 @@ class Test3D(TempCase):
         tools.write_stl(self.cube(), src)
         mesh = tools.read_model(src)
         self.assertEqual(len(mesh.faces), 12)
-        self.assertEqual(len(mesh.vertices), 36)  # STL 每三角独立顶点
+        self.assertEqual(len(mesh.vertices), 36)  # STL 每三角独立顶点 / STL has independent vertices per triangle
 
     def test_glb_roundtrip(self):
         src = self.p("cube.glb")
@@ -180,7 +180,7 @@ class Test3D(TempCase):
         with self.assertRaises(ValueError):
             tools.model_convert(self.p("x.xyz"), self.p("y.obj"))
 
-    # ---- 新格式：PLY / OFF / 3MF / GLTF ----
+    # ---- 新格式：PLY / OFF / 3MF / GLTF ----  / new formats: PLY / OFF / 3MF / GLTF  / new formats: PLY / OFF / 3MF / GLTF
 
     @staticmethod
     def colored_cube():
@@ -212,7 +212,7 @@ class Test3D(TempCase):
         mesh = tools.read_off(src)
         self.assertEqual(len(mesh.faces), 12)
         self.assertTrue(mesh.info()["vertex_colors"])
-        # 无色 OFF 也能读
+        # 无色 OFF 也能读  / colorless OFF still parses  / colorless OFF still parses
         plain = self.p("plain.off")
         tools.write_off(self.cube(), plain)
         m2 = tools.read_off(plain)
@@ -234,7 +234,7 @@ class Test3D(TempCase):
     def test_3mf_unit_conversion(self):
         src = self.p("meter.3mf")
         tools.write_3mf(self.cube(), src, unit="meter")
-        mesh = tools.read_3mf(src)   # 米 -> 毫米，坐标 x1000
+        mesh = tools.read_3mf(src)   # 米 -> 毫米，坐标 x1000 / m -> mm, coords x1000
         self.assertAlmostEqual(mesh.vertices[1][0], 1000.0, places=4)
 
     def test_glb_color_0_roundtrip(self):
@@ -245,7 +245,7 @@ class Test3D(TempCase):
         self.assertEqual(mesh.colors[0], (1.0, 0.0, 0.0))
 
     def test_gltf_datauri_read(self):
-        """glTF 文本版：buffer 走 data URI 也能读（write_glb 产出转 .gltf）。"""
+        """glTF 文本版：buffer 走 data URI 也能读（write_glb 产出转 .gltf）。 / Textual glTF: buffers as data URIs also parse (write_glb output converted to .gltf). / Textual glTF: buffers as data URIs also parse (write_glb output converted to .gltf)."""
         import json as json_mod
         import struct as st
         src = self.p("cube.glb")
@@ -269,7 +269,7 @@ class Test3D(TempCase):
         self.assertEqual(len(mesh.faces), 12)
 
     def test_full_conversion_chain(self):
-        """obj→3mf→ply→off→stl→glb→ply 长链互转不断（面数守恒）。"""
+        """obj→3mf→ply→off→stl→glb→ply 长链互转不断（面数守恒）。 / obj->3mf->ply->off->stl->glb->ply long chain keeps working (face count conserved). / obj->3mf->ply->off->stl->glb->ply long chain keeps working (face count conserved)."""
         tmp = self.tmp
         src = self.p("chain.obj")
         tools.write_obj(self.cube(), src)
@@ -414,7 +414,7 @@ class TestMarkdown(TempCase):
 
 
 class TestToolbox(unittest.TestCase):
-    """百宝箱：图片处理 + 编码/哈希/文本工具。"""
+    """百宝箱：图片处理 + 编码/哈希/文本工具。 / Toolbox: image processing + encoding/hash/text tools. / Toolbox: image processing + encoding/hash/text tools."""
 
     @classmethod
     def setUpClass(cls):
@@ -447,7 +447,7 @@ class TestToolbox(unittest.TestCase):
         rep = tools.image_to_ico(self.src, os.path.join(self.d, "i.ico"))
         self.assertIn(16, rep["sizes"])
         with open(os.path.join(self.d, "i.ico"), "rb") as fh:
-            self.assertEqual(fh.read(4), b"\x00\x00\x01\x00")   # ICO 魔数
+            self.assertEqual(fh.read(4), b"\x00\x00\x01\x00")   # ICO 魔数 / ICO magic
 
     def test_image_base64_roundtrip(self):
         du = tools.image_to_base64(self.src)

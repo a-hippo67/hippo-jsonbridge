@@ -1,7 +1,7 @@
-"""OFF 网格模型 格式转换器（单一格式模块）。
+"""OFF 网格模型 格式转换器（单一格式模块）。  / OFF mesh model format converter (single-format module).  / OFF mesh model format converter (single-format module).
 
-纯文本行原样保存（同 OBJ 模式）：行是双射的，逐字节可逆；
-meta 给出顶点/面/边计数与是否 COFF（带颜色）。
+纯文本行原样保存（同 OBJ 模式）：行是双射的，逐字节可逆；  / plain text lines saved verbatim (same pattern as OBJ): lines are bijective, byte-reversible;  / plain text lines saved verbatim (same pattern as OBJ): lines are bijective, byte-reversible;
+meta 给出顶点/面/边计数与是否 COFF（带颜色）。  / meta reports vertex/face/edge counts and whether it is COFF (with colors).  / meta reports vertex/face/edge counts and whether it is COFF (with colors).
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from ._common import (
 )
 
 class OffHandler(Handler):
-    """OFF/COFF：文本行原样保存 + 计数视图。行是双射的，逐字节可逆。"""
+    """OFF/COFF：文本行原样保存 + 计数视图。行是双射的，逐字节可逆。 / OFF/COFF: text lines saved verbatim + count view. Lines are bijective, byte-reversible. / OFF/COFF: text lines saved verbatim + count view. Lines are bijective, byte-reversible."""
 
     kind = "mesh-lines"
     name = "off"

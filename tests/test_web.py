@@ -1,4 +1,4 @@
-"""Web 工作台 + 三模式嵌合的无头回归。"""
+"""Web 工作台 + 三模式嵌合的无头回归。 / Headless regression for the Web workbench + three-mode integration. / Headless regression for the Web workbench + three-mode integration."""
 from __future__ import annotations
 
 import json
@@ -47,7 +47,7 @@ class TestService(unittest.TestCase):
         did = r["data"]["id"]
         self.assertEqual(self.s.get(did)["data"]["object"]["format"], "docx")
         self.assertIn(did, [d["id"] for d in self.s.list()["data"]["docs"]])
-        # 更新
+        # 更新  / update  / update
         obj = self.s.get(did)["data"]["object"]
         obj["title"] = "改过"
         self.assertTrue(self.s.put(obj, doc_id=did)["ok"])
@@ -106,39 +106,39 @@ class TestHTTP(unittest.TestCase):
         with urllib.request.urlopen(self.base + "/", timeout=10) as resp:
             html = resp.read().decode("utf-8")
         self.assertIn("Web 工作台", html)
-        self.assertIn("call('import?", html)  # JS 走 call() 前缀 /api/
+        self.assertIn("call('import?", html)  # JS 走 call() 前缀 /api/ / JS goes through the call() /api/ prefix
 
     def test_api_flow(self):
-        # 导入真文件 -> JSON
+        # 导入真文件 -> JSON  / import a real file -> JSON  / import a real file -> JSON
         with open(os.path.join(FIX, "sample.docx"), "rb") as fh:
             raw = fh.read()
         rep = http(self.base + "/api/import?name=a.docx",
                    data=raw, method="POST")
         self.assertTrue(rep["ok"], rep["error"])
         did = rep["data"]["id"]
-        # 列出 + 读取
+        # 列出 + 读取  / list + read  / list + read
         docs = http(self.base + "/api/docs")["data"]["docs"]
         self.assertTrue(any(d["id"] == did for d in docs))
         obj = http(self.base + "/api/doc/" + did)["data"]["object"]
         self.assertEqual(obj["format"], "docx")
-        # 编辑回写
+        # 编辑回写  / edit writeback  / edit writeback
         obj["title"] = "网页编辑"
         rep = http(self.base + "/api/doc/" + did,
                    data=json.dumps({"object": obj}).encode("utf-8"), method="PUT")
         self.assertTrue(rep["ok"])
         self.assertEqual(http(self.base + "/api/doc/" + did)["data"]["object"]["title"],
                          "网页编辑")
-        # 导出 + 下载
+        # 导出 + 下载  / export + download  / export + download
         rep = http(self.base + "/api/doc/" + did + "/export?file=web.docx",
                    data=b"", method="POST")
         self.assertTrue(rep["ok"], rep["error"])
         with urllib.request.urlopen(self.base + "/api/file/web.docx", timeout=10) as resp:
             self.assertTrue(resp.read().startswith(b"PK"))
-        # 预览报告
+        # 预览报告  / preview report  / preview report
         rep = http(self.base + "/api/doc/" + did + "/preview")
         self.assertTrue(rep["ok"], rep["error"])
         self.assertIn("【", rep["data"]["report"])
-        # 删除
+        # 删除  / delete  / delete
         http(self.base + "/api/doc/" + did, method="DELETE")
         self.assertFalse(http(self.base + "/api/doc/" + did)["ok"])
 
@@ -162,7 +162,7 @@ class TestHTTP(unittest.TestCase):
 
 
 class TestTriMode(unittest.TestCase):
-    """CLI 写入 -> Web 读出 -> CLI 导出，验证三模式共享同一工作区。"""
+    """CLI 写入 -> Web 读出 -> CLI 导出，验证三模式共享同一工作区。 / CLI write -> Web read -> CLI export, proving the three modes share one workspace. / CLI write -> Web read -> CLI export, proving the three modes share one workspace."""
 
     def setUp(self):
         self.d = tempfile.mkdtemp(prefix="trimode-")
@@ -176,29 +176,29 @@ class TestTriMode(unittest.TestCase):
         src = os.path.join(FIX, "sample.docx")
         objpath = os.path.join(self.d, "src.json")
         self.assertEqual(self._cli("to-json", src, "-o", objpath).returncode, 0)
-        # CLI put 进共享区
+        # CLI put 进共享区  / CLI put into the shared area  / CLI put into the shared area
         rep = self._cli("doc", "put", "--root", self.d, "--input", objpath,
                         "--name", "共享测试")
         self.assertEqual(rep.returncode, 0, rep.stdout + rep.stderr)
-        # Web Service 读出
+        # Web Service 读出  / Web Service reads it out  / Web Service reads it out
         s = Service(self.d)
         docs = s.list()["data"]["docs"]
         self.assertEqual(len(docs), 1)
         did = docs[0]["id"]
         obj = s.get(did)["data"]["object"]
         self.assertEqual(obj["format"], "docx")
-        # Web 编辑
+        # Web 编辑  / Web edits  / Web edits
         obj["title"] = "Web 改的"
         self.assertTrue(s.put(obj, doc_id=did)["ok"])
-        # CLI 再 get 看到改动，并导出
+        # CLI 再 get 看到改动，并导出  / CLI get sees the change again, and exports  / CLI get sees the change again, and exports
         rep = self._cli("doc", "get", "--root", self.d, did)
         self.assertIn("Web 改的", rep.stdout)
         rep = self._cli("doc", "export", "--root", self.d, did,
                         "--output", os.path.join(self.d, "cli-out.docx"))
         self.assertEqual(rep.returncode, 0, rep.stdout + rep.stderr)
-        # export 走共享 out/ 目录（路径安全：只取文件名）
+        # export 走共享 out/ 目录（路径安全：只取文件名）  / export goes through the shared out/ directory (path safety: basename only)  / export goes through the shared out/ directory (path safety: basename only)
         self.assertTrue(os.path.getsize(os.path.join(self.d, "out", "cli-out.docx")) > 0)
-        # CLI list 看得到
+        # CLI list 看得到  / CLI list can see it  / CLI list can see it
         self.assertIn(did, self._cli("doc", "list", "--root", self.d).stdout)
 
 

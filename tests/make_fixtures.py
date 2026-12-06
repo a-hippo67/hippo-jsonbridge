@@ -1,7 +1,7 @@
-"""生成全部测试样本：文本手写、二进制按格式规范手工构造、图片用 Pillow。
+"""生成全部测试样本：文本手写、二进制按格式规范手工构造、图片用 Pillow。  / Generates all test fixtures: text handwritten, binaries hand-built per format specs, images via Pillow.  / Generates all test fixtures: text handwritten, binaries hand-built per format specs, images via Pillow.
 
-原则：样本必须包含真实结构的"坑"（UTF-16 BOM、ID3v1.1、多 chunk、嵌套 zip），
-不然往返测试就是在测空转。
+原则：样本必须包含真实结构的"坑"（UTF-16 BOM、ID3v1.1、多 chunk、嵌套 zip），  / principle: fixtures must include real-structure traps (UTF-16 BOM, ID3v1.1, multiple chunks, nested zip);  / principle: fixtures must include real-structure traps (UTF-16 BOM, ID3v1.1, multiple chunks, nested zip);
+不然往返测试就是在测空转。  / otherwise the roundtrip tests are just spinning wheels.  / otherwise the roundtrip tests are just spinning wheels.
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def make_text_fixtures() -> None:
     url = "[InternetShortcut]\r\nURL=https://example.com/doc?a=1&b=2\r\nIconIndex=0\r\n\r\n"
     write("page.url", url)
 
-    # .reg：UTF-16LE + BOM + CRLF，覆盖 string/dword/hex/默认值/中文键名
+    # .reg：UTF-16LE + BOM + CRLF，覆盖 string/dword/hex/默认值/中文键名  / .reg: UTF-16LE + BOM + CRLF, covering string/dword/hex/default values/Chinese key names  / .reg: UTF-16LE + BOM + CRLF, covering string/dword/hex/default values/Chinese key names
     reg_body = (
         "Windows Registry Editor Version 5.00\r\n"
         "\r\n"
@@ -79,7 +79,7 @@ def make_text_fixtures() -> None:
     )
     write("archive.mhtml", mhtml)
 
-    # Golly RLE：注释 + 规则头 + 图案
+    # Golly RLE：注释 + 规则头 + 图案  / Golly RLE: comments + rule header + pattern  / Golly RLE: comments + rule header + pattern
     rle = ("#N glider gun sample\r\n"
            "#C 测试注释\r\n"
            "x = 5, y = 4, rule = B3/S23\r\n"
@@ -122,7 +122,7 @@ def make_text_fixtures() -> None:
 
 
 def write_3mf_fixture() -> None:
-    """合成最小 3MF 包（同 qtgui.tools.write_3mf 的结构）。"""
+    """合成最小 3MF 包（同 qtgui.tools.write_3mf 的结构）。 / Builds a minimal 3MF package (same structure as qtgui.tools.write_3mf). / Builds a minimal 3MF package (same structure as qtgui.tools.write_3mf)."""
     model = ('<?xml version="1.0" encoding="UTF-8"?>'
              '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" unit="millimeter">'
              '<resources><object id="1" type="model"><mesh>'
@@ -156,7 +156,7 @@ def write(name: str, text: str, encoding: str = "utf-8") -> None:
         fh.write(text.encode(encoding))
 
 
-# ---------------------------------------------------------------- 二进制合成
+# ---------------------------------------------------------------- 二进制合成  / binary synthesis  / binary synthesis
 
 def make_wav() -> None:
     path = os.path.join(FIX, "tone.wav")
@@ -172,7 +172,7 @@ def make_wav() -> None:
 
 
 def make_mp3() -> None:
-    # ID3v2 头（声明 size=0 的最小壳）+ 假 MPEG 帧 + ID3v1.1（含轨道号）
+    # ID3v2 头（声明 size=0 的最小壳）+ 假 MPEG 帧 + ID3v1.1（含轨道号）  / ID3v2 header (minimal shell declaring size=0) + fake MPEG frame + ID3v1.1 (with track number)  / ID3v2 header (minimal shell declaring size=0) + fake MPEG frame + ID3v1.1 (with track number)
     id3v2 = b"ID3\x03\x00\x00\x00\x00\x00\x00" + b"\x00" * 40
     frames = b"\xff\xfb\x90\x44" + bytes(range(200))
     tag = bytearray(b"TAG")
@@ -181,7 +181,7 @@ def make_mp3() -> None:
     tag += b"The Album".ljust(30, b"\x00")[:30]
     tag += b"2026"
     tag += b"comment here".ljust(28, b"\x00")[:28]
-    tag += b"\x00" + bytes([7])       # ID3v1.1 轨道号
+    tag += b"\x00" + bytes([7])       # ID3v1.1 轨道号 / ID3v1.1 track number
     tag += bytes([80])                # genre
     with open(os.path.join(FIX, "track.mp3"), "wb") as fh:
         fh.write(id3v2 + frames + bytes(tag))
@@ -270,7 +270,7 @@ def make_images() -> None:
     Image.new("RGB", (4, 4), (90, 90, 90)).save(os.path.join(FIX, "pic.webp"))
     Image.new("RGB", (5, 7), (10, 10, 200)).save(os.path.join(FIX, "scan.tiff"))
     Image.new("RGBA", (16, 16), (200, 10, 10, 255)).save(os.path.join(FIX, "app.ico"))
-    # Ogg：手写两页（BOS 的 vorbis 标识页 + 一页 payload），CRC 用真实算法预填
+    # Ogg：手写两页（BOS 的 vorbis 标识页 + 一页 payload），CRC 用真实算法预填  / Ogg: two handwritten pages (the BOS vorbis identification page + one payload page), CRC precomputed with the real algorithm  / Ogg: two handwritten pages (the BOS vorbis identification page + one payload page), CRC precomputed with the real algorithm
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from fileobj.formats.ogg import ogg_crc
 
@@ -291,7 +291,7 @@ def make_images() -> None:
 
 
 def make_archives() -> None:
-    # zip：文本条目 + 嵌套 docx + png（测递归对象化）
+    # zip：文本条目 + 嵌套 docx + png（测递归对象化）  / zip: text entry + nested docx + png (recursive objectification test)  / zip: text entry + nested docx + png (recursive objectification test)
     with zipfile.ZipFile(os.path.join(FIX, "bundle.zip"), "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("readme.txt", "压缩包里的文本，含中文。")
         zf.writestr("meta.json", json.dumps({"ver": 1}))
@@ -312,7 +312,7 @@ def make_archives() -> None:
     with gzip.open(os.path.join(FIX, "log.txt.gz"), "wb") as fh:
         fh.write(("被 gzip 的日志\n" * 20).encode("utf-8"))
 
-    # sb3（Scratch 3 工程 = zip 容器 + project.json）
+    # sb3（Scratch 3 工程 = zip 容器 + project.json）  / sb3 (Scratch 3 project = zip container + project.json)  / sb3 (Scratch 3 project = zip container + project.json)
     with zipfile.ZipFile(os.path.join(FIX, "stage.sb3"), "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("project.json", json.dumps({
             "targets": [{"isStage": True, "name": "Stage",
@@ -335,19 +335,19 @@ def _tarinfo(name, data):
 
 
 def make_passthrough_fixtures() -> None:
-    """透传级格式：只要魔数正确、内容非平凡即可。"""
+    """透传级格式：只要魔数正确、内容非平凡即可。 / Passthrough-tier formats: correct magic and non-trivial content suffice. / Passthrough-tier formats: correct magic and non-trivial content suffice."""
     samples = {
         "archive.7z": b"7z\xbc\xaf\x27\x1c" + bytes(range(200)),
         "backup.rar": b"Rar!\x1a\x07\x01\x00" + bytes(range(150)),
         "install.msi": b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(180),
         "artwork.psd": b"8BPS\x00\x01" + bytes(range(120)),
-        "frame.dpx": b"XPDS" + bytes(64),          # DPX 有大端/小端两种魔数
+        "frame.dpx": b"XPDS" + bytes(64),          # DPX 有大端/小端两种魔数 / DPX has both big/little-endian magics
         "movie.mkv": b"\x1aE\xdf\xa3" + bytes(range(160)),
         "clip.webm": b"\x1aE\xdf\xa3" + bytes(range(120)),
         "old.avi": b"RIFF" + struct.pack("<I", 200) + b"AVI LIST" + bytes(180),
         "flash.flv": b"FLV\x01\x05\x00\x00\x00\x09" + bytes(100),
         "rig.fbx": b"Kaydara FBX Binary  \x00" + bytes(140),
-        "project.mp": b"PK\x03\x04" + bytes(range(90)),   # Mind+ 是 zip 容器，按扩展名透传
+        "project.mp": b"PK\x03\x04" + bytes(range(90)),   # Mind+ 是 zip 容器，按扩展名透传 / Mind+ is a zip container; passthrough by extension
         "shortcut.lnk": b"4C\x00\x00\x00\x00\x01\x14\x02" + bytes(120),
         "table.ldb": b"\x00\x01\x02\x03ldb-v1" + bytes(90),
         "stream.aac": b"\xff\xf1\x50\x80" + bytes(range(100)),

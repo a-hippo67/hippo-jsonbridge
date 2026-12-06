@@ -1,4 +1,4 @@
-"""低内存模式 + 通用预览器的无头回归（不启 GUI 窗口）。"""
+"""低内存模式 + 通用预览器的无头回归（不启 GUI 窗口）。 / Headless regression for low-memory mode + the generic previewer (no GUI window). / Headless regression for low-memory mode + the generic previewer (no GUI window)."""
 from __future__ import annotations
 
 import gzip

@@ -1,6 +1,6 @@
-"""Scratch 3.0 项目（zip 容器） 格式转换器（单一格式模块）。
+"""Scratch 3.0 项目（zip 容器） 格式转换器（单一格式模块）。  / Scratch 3.0 project (zip container) format converter (single-format module).  / Scratch 3.0 project (zip container) format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class ZipHandler(Handler):
     kind = "zip-tree"
     name = "zip"
     extensions = ("sb3",)
-    lossless = "content"     # 条目数据一致；压缩参数/时间戳不保证逐字节
+    lossless = "content"     # 条目数据一致；压缩参数/时间戳不保证逐字节 / entry data identical; compression params/timestamps not byte-guaranteed
     description = "zip 条目树：文本/已知格式条目继续对象化，其余 base64"
 
     def parse(self, path: str, ctx: Context) -> dict:

@@ -1,4 +1,4 @@
-"""深度文件检查引擎的无头回归：每类都要有真实的深度字段与可视化。"""
+"""深度文件检查引擎的无头回归：每类都要有真实的深度字段与可视化。 / Headless regression for the deep inspection engine: every kind must show real deep fields and visualizations. / Headless regression for the deep inspection engine: every kind must show real deep fields and visualizations."""
 from __future__ import annotations
 
 import os
@@ -34,7 +34,7 @@ class TestDeepInspect(unittest.TestCase):
         self.assertIn("均值=", d["逐通道像素统计"])
         self.assertIn("主色调（8 色量化）", d)
         self.assertIn("透明度", d)
-        self.assertGreaterEqual(len(r["images"]), 2)  # 直方图 + 缩略图
+        self.assertGreaterEqual(len(r["images"]), 2)  # 直方图 + 缩略图 / histogram + thumbnail
         self.assertTrue(all(p.startswith(b"\x89PNG") for _, p in r["images"]))
         composed = compose_images(r["images"])
         self.assertTrue(composed and composed.startswith(b"\x89PNG"))
@@ -57,8 +57,8 @@ class TestDeepInspect(unittest.TestCase):
         self.assertIn("逐声道统计", d)
         self.assertIn("RMS=", d["逐声道统计"])
         self.assertIn("静音段", d)
-        self.assertGreaterEqual(len(r["images"]), 2)  # 波形 + 频谱
-        # 双声道 fixture：波形图应高于单声道
+        self.assertGreaterEqual(len(r["images"]), 2)  # 波形 + 频谱 / waveform + spectrum
+        # 双声道 fixture：波形图应高于单声道  / stereo fixture: the waveform plot should be taller than mono's  / stereo fixture: the waveform plot should be taller than mono's
         self.assertGreater(r["images"][0][1][:8], b"")
 
     def test_video_metadata_and_frames(self):
@@ -77,7 +77,7 @@ class TestDeepInspect(unittest.TestCase):
         self.assertIn("几何", d)
         self.assertIn("表面积", d["几何"])
         self.assertIn("有向体积", d["几何"])
-        self.assertTrue(r["images"][0][1].startswith(b"\x89PNG"))  # 线框投影
+        self.assertTrue(r["images"][0][1].startswith(b"\x89PNG"))  # 线框投影 / wireframe projection
 
     def test_archive_all_entries(self):
         r = inspect_file(os.path.join(FIX, "bundle.zip"))
@@ -120,7 +120,7 @@ class TestDeepInspect(unittest.TestCase):
         with open(p, "rb") as fh:
             raw = fh.read()
         self.assertEqual(raw, "标题\n改过的 GBK".encode("gbk"))
-        # Widget 层：analyze 带 editable_text，且回写函数用的是原编码
+        # Widget 层：analyze 带 editable_text，且回写函数用的是原编码  / widget layer: analyze carries editable_text, and the writeback uses the original encoding  / widget layer: analyze carries editable_text, and the writeback uses the original encoding
         a = analyze(p)
         self.assertTrue(a["editable"])
         self.assertIn("改过的 GBK", a["editable_text"])

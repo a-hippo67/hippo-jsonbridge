@@ -1,6 +1,6 @@
-"""外接文件协议 v2 回归：path/type/data + add 通用端口。
+"""外接文件协议 v2 回归：path/type/data + add 通用端口。  / External file protocol v2 regression: path/type/data + the universal add port.  / External file protocol v2 regression: path/type/data + the universal add port.
 
-跑法：python tests/test_external.py
+跑法：python tests/test_external.py  / Run: python tests/test_external.py  / Run: python tests/test_external.py
 """
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ class TestExternal(unittest.TestCase):
         import shutil
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    # ---------------------------------------------------------- 基础类型
+    # ---------------------------------------------------------- 基础类型  / basic types  / basic types
     def test_is_external_and_parse(self):
         self.assertFalse(external.is_external({"$media": "a.png", "kind": "binary"}))
         self.assertFalse(external.is_external({"path": "a.txt", "type": "txt"}))
@@ -64,7 +64,7 @@ class TestExternal(unittest.TestCase):
                                "data": "01100010111010110011011010001011"})
         self.assertEqual(ef.data, bytes.fromhex("62eb368b"))
         self.assertEqual(ef.path, "files/a.bin")
-        # 不足 8 位尾部补 0
+        # 不足 8 位尾部补 0  / pad short tails (< 8 chars) with 0  / pad short tails (< 8 chars) with 0
         ef2 = external.resolve({"path": "a.bin", "type": "dex", "data": "1 0000"})
         self.assertEqual(ef2.data, b"\x80")
 
@@ -91,9 +91,9 @@ class TestExternal(unittest.TestCase):
         with self.assertRaises(external.ExternalError):
             external.resolve(node, allow_net=False)
 
-    # ------------------------------------------------------------ 转换端口
+    # ------------------------------------------------------------ 转换端口  / conversion ports  / conversion ports
     def test_add_json_docx_string(self):
-        """前者：type=txt + add=json-docx，data 是 JSON 字符串。"""
+        """前者：type=txt + add=json-docx，data 是 JSON 字符串。 / Former form: type=txt + add=json-docx, data is a JSON string. / Former form: type=txt + add=json-docx, data is a JSON string."""
         scene = {"kind": "word", "title": "t",
                  "blocks": [{"type": "paragraph", "text": "外接端口"}]}
         ef = external.resolve({"path": "files/a.docx", "type": "txt",
@@ -103,7 +103,7 @@ class TestExternal(unittest.TestCase):
         self.assertIn("外接端口", doc)
 
     def test_type_json_docx_object(self):
-        """后者：type=json-docx，data 是对象。"""
+        """后者：type=json-docx，data 是对象。 / Latter form: type=json-docx, data is an object. / Latter form: type=json-docx, data is an object."""
         scene = {"kind": "word", "title": "t",
                  "blocks": [{"type": "paragraph", "text": "直接写对象"}]}
         ef = external.resolve({"path": "files/a.docx", "type": "json-docx",
@@ -112,7 +112,7 @@ class TestExternal(unittest.TestCase):
             self.assertIn("直接写对象", zf.read("word/document.xml").decode("utf-8"))
 
     def test_add_image_port_from_web(self):
-        """add 不限于 json-*：web 下载 jpg -> jpg-png。"""
+        """add 不限于 json-*：web 下载 jpg -> jpg-png。 / add is not limited to json-*: web downloads jpg -> jpg-png. / add is not limited to json-*: web downloads jpg -> jpg-png."""
         node = {"path": r"files\a.png", "type": "web", "add": "jpg-png",
                 "data": "https://example.com/a.jpg"}
         with patch("urllib.request.urlopen",
@@ -133,7 +133,7 @@ class TestExternal(unittest.TestCase):
         self.assertEqual(ef.data[:8], b"\x89PNG\r\n\x1a\n")
 
     def test_add_generic_fileobj_port(self):
-        """非图像端口走 fileobj：txt -> md。"""
+        """非图像端口走 fileobj：txt -> md。 / Non-image ports go through fileobj: txt -> md. / Non-image ports go through fileobj: txt -> md."""
         src = os.path.join(self.tmp, "in.txt")
         with open(src, "w", encoding="utf-8") as fh:
             fh.write("从 txt 转 md")
@@ -141,7 +141,7 @@ class TestExternal(unittest.TestCase):
                                "add": "txt-md", "data": src})
         self.assertIn("从 txt 转 md", ef.data.decode("utf-8"))
 
-    # -------------------------------------------------------- 收集与装配
+    # -------------------------------------------------------- 收集与装配  / collection & assembly  / collection & assembly
     def test_resolve_all_nested_and_safe_path(self):
         obj = {"parts": [{"path": "../../escape/a.txt", "type": "txt", "data": "x"},
                          {"deep": {"path": r"C:\files\b.txt", "type": "txt", "data": "y"}}]}
@@ -161,7 +161,7 @@ class TestExternal(unittest.TestCase):
         with zipfile.ZipFile(z) as zf:
             self.assertEqual(sorted(zf.namelist()), ["files/a.txt", "files/sub/b.txt"])
 
-    # ------------------------------------------------------------ 消费端
+    # ------------------------------------------------------------ 消费端  / consumer side  / consumer side
     def test_sidefile_and_unblob_bridge(self):
         node = {"path": "files/a.txt", "type": "txt", "data": "桥接"}
         self.assertTrue(sidefile.is_media(node))

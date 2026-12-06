@@ -1,6 +1,6 @@
-"""Windows 注册表脚本 格式转换器（单一格式模块）。
+"""Windows 注册表脚本 格式转换器（单一格式模块）。  / Windows registry script format converter (single-format module).  / Windows registry script format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class RegHandler(Handler):
-    """reg：Windows 注册表导出脚本（UTF-16LE + BOM + CRLF）。"""
+    """reg：Windows 注册表导出脚本（UTF-16LE + BOM + CRLF）。 / reg: Windows registry export script (UTF-16LE + BOM + CRLF). / reg: Windows registry export script (UTF-16LE + BOM + CRLF)."""
 
     kind = "registry"
     name = "reg"
@@ -115,12 +115,12 @@ class RegHandler(Handler):
                 else:
                     out.append("%s=%s" % (left, item.get("raw", "")))
             out.append("")
-        # reg 导出格式每个段之后都有一个空行（含文件结尾）
+        # reg 导出格式每个段之后都有一个空行（含文件结尾）  / the reg export format has a blank line after every section (including at EOF)  / the reg export format has a blank line after every section (including at EOF)
         with open(path, "wb") as fh:
             fh.write(b"\xff\xfe" + ("\r\n".join(out) + "\r\n").encode("utf-16-le"))
 
 
-# ---------------------------------------------------------------- 标记语言
+# ---------------------------------------------------------------- 标记语言  / markup languages  / markup languages
 
 
 def register_format() -> None:

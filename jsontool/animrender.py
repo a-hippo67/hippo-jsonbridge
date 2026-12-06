@@ -1,10 +1,10 @@
-"""anim 渲染层：场景 JSON -> 自包含 HTML（带声） / GIF（无声预览）。
+"""anim 渲染层：场景 JSON -> 自包含 HTML（带声） / GIF（无声预览）。  / anim rendering layer: scene JSON → self-contained HTML (with sound) / GIF (silent preview).
 
-* ``anim_to_html`` —— SVG 舞台 + JS 时间轴引擎 + 旁白音频（dataURI 内嵌），
-  单文件，双击就能放，浏览器里就是"百科/课堂"式讲解动画。
-* ``render_gif``   —— PIL 逐帧渲染（同一套 eval_at 状态机），无声预览。
+* ``anim_to_html`` —— SVG 舞台 + JS 时间轴引擎 + 旁白音频（dataURI 内嵌），  / anim_to_html — SVG stage + JS timeline engine + narration audio (dataURI embedded);
+  单文件，双击就能放，浏览器里就是"百科/课堂"式讲解动画。  / single file, double-click to play, a classroom-style explainer animation in the browser.
+* ``render_gif``   —— PIL 逐帧渲染（同一套 eval_at 状态机），无声预览。  / render_gif — PIL per-frame rendering (same eval_at state machine), silent preview.
 
-两端共用 ``anim.eval_at`` 的时间轴求值，保证 HTML 和 GIF 画面一致。
+两端共用 ``anim.eval_at`` 的时间轴求值，保证 HTML 和 GIF 画面一致。  / Both ends share anim.eval_at timeline evaluation so HTML and GIF look identical.
 """
 from __future__ import annotations
 
@@ -37,10 +37,10 @@ def _centroid(pts: List[List[float]]) -> Tuple[float, float]:
 
 
 def _sprite_layout(sp: Dict[str, Any]) -> Dict[str, Any]:
-    """把图元归一到 anchor 相对坐标 + 旋转/缩放中心。
+    """把图元归一到 anchor 相对坐标 + 旋转/缩放中心。  / Normalize a primitive to anchor-relative coordinates + rotation/scale center.
 
-    anchor 规则：text/circle/path 用 x,y；rect/image 顶左、中心=(w/2,h/2)；
-    polygon points 绝对坐标、anchor=质心。
+    anchor 规则：text/circle/path 用 x,y；rect/image 顶左、中心=(w/2,h/2)；  / anchor rules: text/circle/path use x,y; rect/image top-left with center=(w/2,h/2);
+    polygon points 绝对坐标、anchor=质心。  / polygon points are absolute, anchor = centroid.
     """
     t = sp.get("type")
     out: Dict[str, Any] = {"ax": float(sp.get("x", 0) or 0),
@@ -76,13 +76,13 @@ def _bg_changes(scene: Dict[str, Any]) -> List[Tuple[float, str]]:
 def anim_to_html(scene: Dict[str, Any], out_path: str, *,
                  work_dir: Optional[str] = None, use_tts: bool = True,
                  indent: int = 2) -> Dict[str, Any]:
-    """渲染为单文件自包含 HTML。旁白/图片资产内嵌 dataURI。"""
+    """渲染为单文件自包含 HTML。旁白/图片资产内嵌 dataURI。 / Render as a single self-contained HTML; narration/image assets inlined as dataURI."""
     anim.validate_scene(scene)
     base_dir = work_dir or os.path.dirname(os.path.abspath(out_path)) or "."
     audio = anim.prepare_audio(scene, base_dir, use_tts=use_tts)
     _, bubbles, duration = anim.build_tracks(scene, audio["durations"])
 
-    # 资产解析（image sprite / sound asset）
+    # 资产解析（image sprite / sound asset）  / asset resolution (image sprite / sound asset)
     asset_uris: Dict[str, str] = {}
     from . import sidefile
     with sidefile.base_dir_context(base_dir):
@@ -91,7 +91,7 @@ def anim_to_html(scene: Dict[str, Any], out_path: str, *,
                 blob = sidefile.load_media(a)
                 asset_uris[name] = _b64(blob["path"], blob.get("mime"))
 
-    # 组装运行时数据（JS 只做插值与绘制，时间轴展开在 Python 完成）
+    # 组装运行时数据（JS 只做插值与绘制，时间轴展开在 Python 完成）  / Assemble runtime data (JS only interpolates and draws; timeline expansion done in Python)
     sprites_data = []
     for sp in scene.get("sprites") or []:
         lay = _sprite_layout(sp)
@@ -286,7 +286,7 @@ def _find_font(size: int, bold: bool = False):
 
 
 def _parse_path(d: str, samples: int = 14) -> List[Tuple[float, float]]:
-    """SVG path 子集（M/L/H/V/Q/C/Z 及小写相对形式）-> 折线点列。"""
+    """SVG path 子集（M/L/H/V/Q/C/Z 及小写相对形式）-> 折线点列。 / SVG path subset (M/L/H/V/Q/C/Z + lowercase relative) → polyline points."""
     toks = re.findall(r"[MmLlHhVvQqCcZz]|-?\d*\.?\d+(?:e[-+]?\d+)?", str(d))
     pts: List[Tuple[float, float]] = []
     i = 0
@@ -306,7 +306,7 @@ def _parse_path(d: str, samples: int = 14) -> List[Tuple[float, float]]:
             start = cur
             pts.append(cur)
             i += 3
-            cmd = "L" if c == "M" else "l"  # 后续坐标按 L/l 连续
+            cmd = "L" if c == "M" else "l"  # 后续坐标按 L/l 连续 / subsequent coords continue as L/l
             while i < len(toks) and re.match(r"^-?\d", toks[i]):
                 dx, dy = [float(toks[i]), float(toks[i + 1])]
                 cur = (cur[0] + dx, cur[1] + dy) if cmd == "l" else (dx, dy)
@@ -362,7 +362,7 @@ def _parse_path(d: str, samples: int = 14) -> List[Tuple[float, float]]:
                     pts.append((qx, qy))
                 cur = (x2, y2)
             continue
-        i += 1  # 未知记号跳过
+        i += 1  # 未知记号跳过 / skip unknown tokens
     return pts
 
 
@@ -379,7 +379,7 @@ def _rgba(hexcolor: str, alpha: float) -> Tuple[int, int, int, int]:
 
 def render_frame(scene: Dict[str, Any], t: float, size: Tuple[int, int],
                  speech_durs: Optional[Dict[str, float]] = None):
-    """渲染单帧 -> PIL Image（供测试与 GIF 用）。size 可与 stage 不同（按比例缩放）。"""
+    """渲染单帧 -> PIL Image（供测试与 GIF 用）。size 可与 stage 不同（按比例缩放）。 / Render one frame → PIL Image (tests & GIF). size may differ from stage (scaled)."""
     from PIL import Image, ImageDraw
     W, H = int(size[0]), int(size[1])
     stage = scene.get("stage") or {}
@@ -403,7 +403,7 @@ def render_frame(scene: Dict[str, Any], t: float, size: Tuple[int, int],
         layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         _draw_sprite_layer(layer, item["sp"], item, k, t)
         img = Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
-    # 气泡
+    # 气泡  / bubbles
     d = ImageDraw.Draw(img)
     for b in st_all["bubbles"]:
         _draw_bubble(d, b, st_all["sprites"], k, W, H)
@@ -411,7 +411,7 @@ def render_frame(scene: Dict[str, Any], t: float, size: Tuple[int, int],
 
 
 def _draw_sprite_layer(layer, sp, st, k: float, t: float) -> None:
-    """把 sprite 按 eval_at 状态画到 RGBA layer；k 为舞台->画布缩放。"""
+    """把 sprite 按 eval_at 状态画到 RGBA layer；k 为舞台->画布缩放。 / Draw one sprite onto the RGBA layer per eval_at state; k = stage→canvas scale."""
     from PIL import ImageDraw
     d = ImageDraw.Draw(layer)
     op = st["op"] * st["vis"]
@@ -454,14 +454,14 @@ def _draw_sprite_layer(layer, sp, st, k: float, t: float) -> None:
                     for p in pts],
                    fill=_rgba(sp.get("stroke", "#333333"), op), width=sw)
     elif t_ == "image":
-        # GIF 预览里画占位框（真图由 HTML 承载）
+        # GIF 预览里画占位框（真图由 HTML 承载）  / draw a placeholder box in GIF preview (the real image lives in HTML)
         w, h = sp.get("w", 64) * st["scale"] * k, sp.get("h", 64) * st["scale"] * k
         d.rectangle([x, y, x + w, y + h], outline=_rgba("#3182ce", op), width=2)
 
 
 def _draw_bubble(d, b: Dict[str, Any], sprites: List[Dict[str, Any]],
                  k: float, W: int, H: int) -> None:
-    """旁白气泡：白底圆角矩形 + 文本（自动换行）。有 target 贴其上方，否则底部横幅。"""
+    """旁白气泡：白底圆角矩形 + 文本（自动换行）。有 target 贴其上方，否则底部横幅。 / Narration bubble: white rounded rect + text (auto-wrapped). With target: above it; else bottom banner."""
     text = str(b.get("text", ""))
     font = _find_font(max(10, int(18 * k)))
     lines, line = [], ""
@@ -497,7 +497,7 @@ def _draw_bubble(d, b: Dict[str, Any], sprites: List[Dict[str, Any]],
 def render_gif(scene: Dict[str, Any], out_path: str, *, fps: int = 12,
                work_dir: Optional[str] = None, use_tts: bool = True,
                scale: float = 1.0, max_frames: int = 600) -> Dict[str, Any]:
-    """时间轴 -> GIF（无声预览）。旁白时长用真 TTS 测量（或合成估算）。"""
+    """时间轴 -> GIF（无声预览）。旁白时长用真 TTS 测量（或合成估算）。 / Timeline → GIF (silent preview). Narration duration measured by real TTS (or estimate)."""
     anim.validate_scene(scene)
     base_dir = work_dir or os.path.dirname(os.path.abspath(out_path)) or "."
     audio = anim.prepare_audio(scene, base_dir, use_tts=use_tts) \
@@ -525,7 +525,7 @@ def render_gif(scene: Dict[str, Any], out_path: str, *, fps: int = 12,
 # ---------------------------------------------------------------- MP4
 
 def _read_wav(path: str) -> Tuple[int, "array.array"]:
-    """读 WAV -> (采样率, 采样序列)。统一转 16bit 单声道。"""
+    """读 WAV -> (采样率, 采样序列)。统一转 16bit 单声道。 / Read WAV → (sample rate, samples). Normalized to 16-bit mono."""
     import array as _array
     import wave as _wave
     with _wave.open(path, "rb") as w:
@@ -535,12 +535,12 @@ def _read_wav(path: str) -> Tuple[int, "array.array"]:
     if sw == 2:
         mono = _array.array("h")
         mono.frombytes(raw)
-        if nch > 1:  # 多声道取平均
+        if nch > 1:  # 多声道取平均 / average across channels
             mono = _array.array("h", [
                 (mono[i * nch] + sum(mono[i * nch + 1:(i + 1) * nch])) // nch
                 for i in range(nfr)])
     else:
-        # 8bit unsigned / 其它位宽：粗略转 16bit
+        # 8bit unsigned / 其它位宽：粗略转 16bit  / 8-bit unsigned / other widths: rough conversion to 16-bit
         step = max(1, sw * nch)
         mono = _array.array("h")
         for i in range(nfr):
@@ -550,7 +550,7 @@ def _read_wav(path: str) -> Tuple[int, "array.array"]:
 
 
 def _resample(samples: "array.array", src_rate: int, dst_rate: int) -> "array.array":
-    """线性插值重采样（旁白混轨用，精度足够）。"""
+    """线性插值重采样（旁白混轨用，精度足够）。 / Linear-interpolation resampling (for narration mixing; precision sufficient)."""
     import array as _array
     if src_rate == dst_rate or not samples:
         return samples
@@ -570,9 +570,9 @@ def _resample(samples: "array.array", src_rate: int, dst_rate: int) -> "array.ar
 
 def _mix_narration(scene: Dict[str, Any], audio: Dict[str, Any],
                    duration: float, out_wav: str) -> Optional[Dict[str, Any]]:
-    """把 say/tts 的 WAV 按时间轴 at 偏移混成一条主音轨（16bit 单声道）。
+    """把 say/tts 的 WAV 按时间轴 at 偏移混成一条主音轨（16bit 单声道）。  / Mix say/tts WAVs into one master track (16-bit mono) offset by timeline `at`.
 
-    采样率取第一个素材的率（TTS 产出的率都一致）。返回 {"rate", "seconds"}。
+    采样率取第一个素材的率（TTS 产出的率都一致）。返回 {"rate", "seconds"}。  / Sample rate taken from the first asset (TTS rates are uniform). Returns {"rate", "seconds"}.
     """
     import array as _array
     import wave as _wave
@@ -594,7 +594,7 @@ def _mix_narration(scene: Dict[str, Any], audio: Dict[str, Any],
         off = int(float(a.get("at", 0)) * rate)
         end = min(off + len(samples), len(buf))
         for i in range(end - off):
-            v = buf[off + i] + samples[i]      # 直接叠加（旁白不重叠，无需软限幅）
+            v = buf[off + i] + samples[i]      # 直接叠加（旁白不重叠，无需软限幅） / direct add (narration never overlaps; no soft clipping needed)
             buf[off + i] = max(-32768, min(32767, v))
     if buf is None:
         return None
@@ -609,10 +609,10 @@ def _mix_narration(scene: Dict[str, Any], audio: Dict[str, Any],
 def anim_to_mp4(scene: Dict[str, Any], out_path: str, *, fps: int = 24,
                 scale: float = 1.0, use_tts: bool = True, crf: int = 23,
                 work_dir: Optional[str] = None) -> Dict[str, Any]:
-    """时间轴 -> H.264 MP4（含 TTS 旁白音轨）。
+    """时间轴 -> H.264 MP4（含 TTS 旁白音轨）。  / Timeline → H.264 MP4 (with TTS narration track).
 
-    帧经 stdin 管道直喂 ffmpeg（imageio-ffmpeg 自带二进制），不落临时帧文件。
-    需要图像质量与体积平衡时调 crf（越小越清晰）。
+    帧经 stdin 管道直喂 ffmpeg（imageio-ffmpeg 自带二进制），不落临时帧文件。  / Frames piped via stdin straight to ffmpeg (imageio-ffmpeg binary), no temp frame files.
+    需要图像质量与体积平衡时调 crf（越小越清晰）。  / Tune crf to balance quality vs size (smaller = sharper).
     """
     import subprocess
     anim.validate_scene(scene)
@@ -626,7 +626,7 @@ def anim_to_mp4(scene: Dict[str, Any], out_path: str, *, fps: int = 24,
     stage = scene.get("stage") or {}
     W = int(stage.get("width", 960) * scale)
     H = int(stage.get("height", 540) * scale)
-    # yuv420p 要求宽高为偶数
+    # yuv420p 要求宽高为偶数  / yuv420p requires even width/height
     W += W % 2
     H += H % 2
 
@@ -667,7 +667,7 @@ def anim_to_mp4(scene: Dict[str, Any], out_path: str, *, fps: int = 24,
 
 
 def _ffmpeg_exe() -> str:
-    """定位 ffmpeg：优先 imageio-ffmpeg 自带二进制，其次系统 PATH。"""
+    """定位 ffmpeg：优先 imageio-ffmpeg 自带二进制，其次系统 PATH。 / Locate ffmpeg: imageio-ffmpeg's bundled binary first, then system PATH."""
     try:
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()

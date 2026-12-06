@@ -1,6 +1,6 @@
-"""MHTML 网页归档 格式转换器（单一格式模块）。
+"""MHTML 网页归档 格式转换器（单一格式模块）。  / MHTML web archive format converter (single-format module).  / MHTML web archive format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class MhtmlHandler(Handler):
-    """mhtml：MIME 归档。原文无损 + MIME 部件清单。"""
+    """mhtml：MIME 归档。原文无损 + MIME 部件清单。 / mhtml: MIME archive. Lossless raw text + MIME part inventory. / mhtml: MIME archive. Lossless raw text + MIME part inventory."""
 
     kind = "markup"
     name = "mhtml"

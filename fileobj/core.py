@@ -1,7 +1,7 @@
-"""顶层入口：load（文件->对象）、build（对象->文件）、roundtrip（自证）。
+"""顶层入口：load（文件->对象）、build（对象->文件）、roundtrip（自证）。  / Top-level entries: load (file->object), build (object->file), roundtrip (self-check).  / Top-level entries: load (file->object), build (object->file), roundtrip (self-check).
 
-``format`` 字段是规范名（``jpg`` 统一写成 ``jpeg``）；
-``meta`` 里永远带 ``size`` 与 ``sha256``，透传类靠它们自证。
+``format`` 字段是规范名（``jpg`` 统一写成 ``jpeg``）；  / The ``format`` field is the canonical name (``jpg`` is unified to ``jpeg``);  / The ``format`` field is the canonical name (``jpg`` is unified to ``jpeg``);
+``meta`` 里永远带 ``size`` 与 ``sha256``，透传类靠它们自证。  / ``meta`` always carries ``size`` and ``sha256``; passthrough handlers rely on them for self-verification.  / ``meta`` always carries ``size`` and ``sha256``; passthrough handlers rely on them for self-verification.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from .errors import BuildError
 from .probe import sniff
 from .registry import Context, get_handler, handler_for_kind
 
-#: 扩展名 -> 规范格式名（同义词归一）
+#: 扩展名 -> 规范格式名（同义词归一）  / extension -> canonical format name (synonyms normalized)  / extension -> canonical format name (synonyms normalized)
 SYNONYMS = {
     "jpg": "jpeg", "tif": "tiff", "htm": "html", "mid": "midi",
     "tgz": "tar+gzip", "3d": "3d",
@@ -28,7 +28,7 @@ def canonical_format(ext: str) -> str:
 
 
 def detect(path: str):
-    """返回 (handler, 规范格式名)。"""
+    """返回 (handler, 规范格式名)。 / Returns (handler, canonical format name). / Returns (handler, canonical format name)."""
     ext = os.path.splitext(path)[1]
     with open(path, "rb") as fh:
         head = fh.read(512)
@@ -49,7 +49,7 @@ def _finish(obj: dict, handler, fmt: str, raw: bytes) -> dict:
 
 
 def load_bytes(data: bytes, name: str, depth: int = 3, flat: bool = False) -> dict:
-    """字节 -> 对象（zip 条目、gz 内层都走这里）。"""
+    """字节 -> 对象（zip 条目、gz 内层都走这里）。 / bytes -> object (zip entries and gz inner layers both go through here). / bytes -> object (zip entries and gz inner layers both go through here)."""
     ext = os.path.splitext(name)[1].lstrip(".")
     fmt = canonical_format(ext or "bin")
     fd, tmp = tempfile.mkstemp(suffix="." + (ext or "bin"), prefix="fileobj-")
@@ -75,14 +75,14 @@ def _sub_loader(data: bytes, name: str, depth_left: int) -> Optional[dict]:
 
 
 def load(path: str, depth: int = 3, flat: bool = False) -> dict:
-    """文件 -> JSON 对象。``depth`` 控制嵌套对象化的层数（zip 套 docx 等）。"""
+    """文件 -> JSON 对象。``depth`` 控制嵌套对象化的层数（zip 套 docx 等）。 / file -> JSON object. ``depth`` controls nesting levels of sub-objectification (zip containing docx, etc.). / file -> JSON object. ``depth`` controls nesting levels of sub-objectification (zip containing docx, etc.)."""
     with open(path, "rb") as fh:
         raw = fh.read()
     return load_bytes(raw, os.path.basename(path), depth=depth, flat=flat)
 
 
 def build(obj: dict, path: str) -> None:
-    """JSON 对象 -> 文件。``kind`` 决定用哪个处理器。"""
+    """JSON 对象 -> 文件。``kind`` 决定用哪个处理器。 / JSON object -> file. ``kind`` decides which handler to use. / JSON object -> file. ``kind`` decides which handler to use."""
     kind = obj.get("kind")
     if not kind:
         raise BuildError("对象缺少 kind 字段，无法构建")
@@ -94,7 +94,7 @@ def build(obj: dict, path: str) -> None:
 
 
 def build_bytes(obj: dict) -> bytes:
-    """对象 -> 字节（嵌套重建用）。"""
+    """对象 -> 字节（嵌套重建用）。 / object -> bytes (for nested rebuilds). / object -> bytes (for nested rebuilds)."""
     fd, tmp = tempfile.mkstemp(prefix="fileobj-build-")
     os.close(fd)
     try:
@@ -118,7 +118,7 @@ def save(obj: dict, path: str, indent: int = 2) -> None:
 
 
 def roundtrip(path: str, out: Optional[str] = None, depth: int = 3) -> dict:
-    """load -> build -> 比对。返回报告，不替你吹保真级别。"""
+    """load -> build -> 比对。返回报告，不替你吹保真级别。 / load -> build -> compare. Returns a report; no fidelity hype on your behalf. / load -> build -> compare. Returns a report; no fidelity hype on your behalf."""
     obj = load(path, depth=depth)
     ext = os.path.splitext(path)[1] or ".out"
     if out is None:
@@ -151,6 +151,6 @@ def roundtrip(path: str, out: Optional[str] = None, depth: int = 3) -> dict:
     }
 
 
-# 注册所有格式处理器（放在末尾避免循环导入）
+# 注册所有格式处理器（放在末尾避免循环导入）  / register all format handlers (at the end to avoid circular imports)  / register all format handlers (at the end to avoid circular imports)
 from . import formats  # noqa: E402,F401
 

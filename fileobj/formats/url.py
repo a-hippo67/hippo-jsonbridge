@@ -1,6 +1,6 @@
-"""Internet 快捷方式 格式转换器（单一格式模块）。
+"""Internet 快捷方式 格式转换器（单一格式模块）。  / Internet shortcut format converter (single-format module).  / Internet shortcut format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class UrlHandler(Handler):
-    """url：INI 风格快捷方式，键值对象，重建。"""
+    """url：INI 风格快捷方式，键值对象，重建。 / url: INI-style shortcut, key-value object, rebuilt. / url: INI-style shortcut, key-value object, rebuilt."""
 
     kind = "shortcut"
     name = "url"
@@ -73,13 +73,13 @@ class UrlHandler(Handler):
             for item in sec.get("items") or []:
                 lines.append("%s=%s" % (item["key"], item["value"]))
             lines.append("")
-        lines.append("")   # 文件末尾的空行（与常见导出格式一致）
+        lines.append("")   # 文件末尾的空行（与常见导出格式一致） / blank line at EOF (matches common export format)
         text = "\r\n".join(lines)
         with open(path, "wb") as fh:
             fh.write(encode_text(text, "utf-8"))
 
 
-# ---------------------------------------------------------------- 注册表脚本
+# ---------------------------------------------------------------- 注册表脚本  / registry scripts  / registry scripts
 
 _REG_ESCAPES = {"\\\\": "\\", '\\"': '"', "\\n": "\n", "\\r": "\r", "\\t": "\t"}
 

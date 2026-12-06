@@ -1,11 +1,11 @@
-"""格式注册总入口：一格式一模块。
+"""格式注册总入口：一格式一模块。  / Format registration root: one module per format.  / Format registration root: one module per format.
 
-每个 .py 只负责一种格式，模块里的 ``register_format()`` 完成注册。
-注册顺序 = 语义优先、透传兜底；魔数兜底搜索时不会被透传抢先认领。
+每个 .py 只负责一种格式，模块里的 ``register_format()`` 完成注册。  / each .py handles exactly one format; its ``register_format()`` performs registration.  / each .py handles exactly one format; its ``register_format()`` performs registration.
+注册顺序 = 语义优先、透传兜底；魔数兜底搜索时不会被透传抢先认领。  / registration order = semantic first, passthrough fallback; the magic-number fallback search is never hijacked by passthrough handlers.  / registration order = semantic first, passthrough fallback; the magic-number fallback search is never hijacked by passthrough handlers.
 """
 from __future__ import annotations
 
-# 语义级（结构化/采样/像素/包）——顺序与原家族文件一致
+# 语义级（结构化/采样/像素/包）——顺序与原家族文件一致  / semantic tier (structured/sampled/pixel/package) — order matches the original family files  / semantic tier (structured/sampled/pixel/package) — order matches the original family files
 _SEMANTIC = [
     "txt", "md", "tex", "json", "url", "reg", "xml", "svg",
     "html", "rtf", "mhtml",
@@ -19,7 +19,7 @@ _SEMANTIC = [
     "rle", "mc",
 ]
 
-# 透传级（元数据 + base64）
+# 透传级（元数据 + base64）  / passthrough tier (metadata + base64)  / passthrough tier (metadata + base64)
 _BINARY = [
     "psd", "dpx", "msi", "lnk", "ldb", "mp", "flac", "aac",
     "mkv", "webm", "avi", "flv", "fbx", "3d", "7z", "rar",
@@ -33,7 +33,7 @@ from ..registry import all_extensions as _all_ext  # noqa: E402
 
 
 def _extend_dir():
-    """扩展目录：环境变量优先；冻结 exe 旁的 extend/ 自动生效。"""
+    """扩展目录：环境变量优先；冻结 exe 旁的 extend/ 自动生效。 / Extension directory: the env var wins; extend/ beside a frozen exe activates automatically. / Extension directory: the env var wins; extend/ beside a frozen exe activates automatically."""
     env = _os.environ.get("JSONBRIDGE_EXTEND")
     if env:
         return env
@@ -45,7 +45,7 @@ def _extend_dir():
 
 
 def _load_module(name: str):
-    """优先从 extend/ 目录加载同名 .py（可热改格式处理器），否则用打包内置。"""
+    """优先从 extend/ 目录加载同名 .py（可热改格式处理器），否则用打包内置。 / Prefer loading same-named .py files from the extend/ directory (hot-editable format handlers); otherwise use the packaged builtin. / Prefer loading same-named .py files from the extend/ directory (hot-editable format handlers); otherwise use the packaged builtin."""
     ext = _extend_dir()
     if ext:
         candidate = _os.path.join(ext, name + ".py")

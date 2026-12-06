@@ -1,24 +1,24 @@
-"""jsontool 图形界面：view / edit / transform。
+"""jsontool 图形界面：view / edit / transform。  / jsontool GUI: view / edit / transform.
 
-布局（Tkinter，零第三方依赖）：
+布局（Tkinter，零第三方依赖）：  / Layout (Tkinter, zero third-party deps):
 
-    [打开文件] [保存JSON] [应用编辑] [tran构建] [往返验证] | 状态: ...
+    [打开文件] [保存JSON] [应用编辑] [tran构建] [往返验证] | 状态: ...  # buttons: Open file / Save JSON / Apply edits / tran build / Roundtrip check | status: ...
     +------------------------+---------------------------+
-    |  JSON 对象树 (Tree)     |  JSON 文本编辑器 (Text)    |
-    |  每行显示 路径 = 值      |  Pretty JSON，可改        |
+    |  JSON 对象树 (Tree)     |  JSON 文本编辑器 (Text)    |  # left: JSON object tree / right: JSON text editor
+    |  每行显示 路径 = 值      |  Pretty JSON，可改        |  # left: path = value per line / right: pretty JSON, editable
     +------------------------+---------------------------+
     |  报告区（verdict / 产物路径）                           |
     +-------------------------------------------------------+
 
-三个动作与库的对应关系：
+三个动作与库的对应关系：  / How the three actions map to the library:
 
-* view   —— ``jsontool.open_flow(path)``：树 + 编辑器双向看
-* edit   —— 编辑器改 JSON → "应用编辑" 解析回对象 → 更新树
-* transform —— "tran构建" 把当前对象反转换成原格式文件；
-               "往返验证" 对源文件跑 load->build->比对并如实报级别
+* view   —— ``jsontool.open_flow(path)``：树 + 编辑器双向看  / view — jsontool.open_flow(path): tree + editor, two-way view
+* edit   —— 编辑器改 JSON → "应用编辑" 解析回对象 → 更新树  / edit — edit JSON in the editor → Apply edit parses back → tree updates
+* transform —— "tran构建" 把当前对象反转换成原格式文件；  / transform — 'Build (tran)' reverse-converts the current object to its format;
+               "往返验证" 对源文件跑 load->build->比对并如实报级别  / 'Roundtrip check' runs load→build→compare on the source and reports the level honestly
 
-无头测试可全程绕开对话框：``load_path`` / ``apply_editor`` /
-``tran_to`` / ``roundtrip`` 都接受显式参数。
+无头测试可全程绕开对话框：``load_path`` / ``apply_editor`` /  / Headless tests bypass dialogs entirely: load_path / apply_editor /
+``tran_to`` / ``roundtrip`` 都接受显式参数。  / tran_to / roundtrip all accept explicit arguments.
 """
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ class JsonToolApp:
         pane = ttk.Panedwindow(self.root, orient="horizontal")
         pane.pack(fill="both", expand=True)
 
-        # 左：对象树
+        # 左：对象树  / left: object tree
         left = ttk.Frame(pane)
         self.tree = ttk.Treeview(left, columns=("value",), show="tree headings")
         self.tree.heading("#0", text="路径")
@@ -79,7 +79,7 @@ class JsonToolApp:
         ysb.pack(side="right", fill="y")
         pane.add(left, weight=1)
 
-        # 右：JSON 编辑器
+        # 右：JSON 编辑器  / right: JSON editor
         right = ttk.Frame(pane)
         self.editor = tk.Text(right, font=("Consolas", 10), undo=True)
         esb = ttk.Scrollbar(right, orient="vertical", command=self.editor.yview)
@@ -88,7 +88,7 @@ class JsonToolApp:
         self.editor.pack(side="left", fill="both", expand=True)
         pane.add(right, weight=2)
 
-    # ------------------------------------------------------------- 状态区
+    # ------------------------------------------------------------- 状态区  / status area
     def _set_status(self, text: str) -> None:
         self.status.set(text)
 
@@ -117,7 +117,7 @@ class JsonToolApp:
 
     def _fill_tree(self, obj, parent: str = "", path: str = "$") -> None:
         if parent == "":
-            self.tree.delete(*self.tree.get_children(""))   # 重建前清空，防 iid 冲突
+            self.tree.delete(*self.tree.get_children(""))   # 重建前清空，防 iid 冲突 / clear before rebuild to avoid iid clashes
         if isinstance(obj, dict):
             self.tree.insert(parent, "end", iid=path or "$",
                              text=path, values=("{…%d 键}" % len(obj),))
@@ -126,7 +126,7 @@ class JsonToolApp:
         elif isinstance(obj, list):
             self.tree.insert(parent, "end", iid=path,
                              text=path, values=("[…%d 项]" % len(obj),))
-            for i, value in enumerate(obj[:200]):     # 大列表只展开前 200 项
+            for i, value in enumerate(obj[:200]):     # 大列表只展开前 200 项 / expand only the first 200 items of big lists
                 self._fill_tree(value, path, "%s[%d]" % (path, i))
         else:
             self.tree.insert(parent, "end", iid=path, text=path,
@@ -134,7 +134,7 @@ class JsonToolApp:
 
     # --------------------------------------------------------------- edit
     def apply_editor(self) -> dict:
-        """编辑器文本 -> 对象（校验 JSON 与 kind），更新树。"""
+        """编辑器文本 -> 对象（校验 JSON 与 kind），更新树。 / Editor text → object (validates JSON and kind), updates the tree."""
         text = self.editor.get("1.0", "end-1c")
         try:
             obj = json.loads(text)
@@ -150,7 +150,7 @@ class JsonToolApp:
 
     # ---------------------------------------------------------- transform
     def tran_to(self, path: str) -> dict:
-        """当前对象 -> 原格式文件。返回报告。"""
+        """当前对象 -> 原格式文件。返回报告。 / Current object → original-format file. Returns a report."""
         obj = self.apply_editor()
         ext = os.path.splitext(path)[1].lower().lstrip(".")
         from . import _find
@@ -162,7 +162,7 @@ class JsonToolApp:
         return rep
 
     def roundtrip(self) -> dict:
-        """对源文件做往返自证，报告写进报告区。"""
+        """对源文件做往返自证，报告写进报告区。 / Roundtrip self-check of the source file, report into the report area."""
         if self.flow is None or not self.flow.source:
             raise ValueError("先打开一个源文件")
         self.flow.roundtrip()
@@ -181,7 +181,7 @@ class JsonToolApp:
         self._append_report("save  →  %s" % path)
         return path
 
-    # ------------------------------------------------------- 对话框包装
+    # ------------------------------------------------------- 对话框包装  / dialog wrappers
     def on_open(self) -> None:
         exts = " ".join("*.%s" % e for es in groups().values() for e in es)
         path = filedialog.askopenfilename(title="打开文件",

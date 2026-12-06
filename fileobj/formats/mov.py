@@ -1,6 +1,6 @@
-"""MOV 视频 格式转换器（单一格式模块）。
+"""MOV 视频 格式转换器（单一格式模块）。  / MOV video format converter (single-format module).  / MOV video format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 

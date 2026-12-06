@@ -1,15 +1,15 @@
-"""PresentationML 富能力扩展：图片、公式、形状、语义 JSON 生成。
+"""PresentationML 富能力扩展：图片、公式、形状、语义 JSON 生成。  / PresentationML rich-capability extension: images, formulas, shapes, semantic JSON generation.  / PresentationML rich-capability extension: images, formulas, shapes, semantic JSON generation.
 
-依据 Microsoft 官方文档（ISO/IEC 29500 / MS-ODRAWXML）：
+依据 Microsoft 官方文档（ISO/IEC 29500 / MS-ODRAWXML）：  / based on Microsoft's official documentation (ISO/IEC 29500 / MS-ODRAWXML):  / based on Microsoft's official documentation (ISO/IEC 29500 / MS-ODRAWXML):
 
 * ``p:pic`` = ``nvPicPr`` + ``blipFill(a:blip r:embed)`` + ``spPr(a:xfrm)``；
-  图片字节放 ``ppt/media/*``，靠 slide 的关系 ``RT["image"]`` 关联（§19.3.1.37）。
-* PPT 公式必须包在 ``mc:AlternateContent`` 里：``mc:Choice Requires="a14"``
-  含 ``a14:m``（内部 OMML ``m:oMath`` / ``m:oMathPara``），``mc:Fallback``
-  含一个普通形状承载纯文本（MS-ODRAWXML §2.2.5 / §3.5）。
-  DrawingML 里 OMML 的 ``m:r`` 用 ``a:rPr`` / ``a:t``，不是 WordprocessingML 的 w 前缀。
+  图片字节放 ``ppt/media/*``，靠 slide 的关系 ``RT["image"]`` 关联（§19.3.1.37）。  / image bytes live in ``ppt/media/*``, linked via the slide's ``RT["image"]`` relationship (§19.3.1.37).  / image bytes live in ``ppt/media/*``, linked via the slide's ``RT["image"]`` relationship (§19.3.1.37).
+* PPT 公式必须包在 ``mc:AlternateContent`` 里：``mc:Choice Requires="a14"``  / * PPT formulas must be wrapped in ``mc:AlternateContent``: ``mc:Choice Requires="a14"``  / * PPT formulas must be wrapped in ``mc:AlternateContent``: ``mc:Choice Requires="a14"``
+  含 ``a14:m``（内部 OMML ``m:oMath`` / ``m:oMathPara``），``mc:Fallback``  / contains ``a14:m`` (internally OMML ``m:oMath`` / ``m:oMathPara``), and ``mc:Fallback``  / contains ``a14:m`` (internally OMML ``m:oMath`` / ``m:oMathPara``), and ``mc:Fallback``
+  含一个普通形状承载纯文本（MS-ODRAWXML §2.2.5 / §3.5）。  / contains a plain shape carrying the text (MS-ODRAWXML §2.2.5 / §3.5).  / contains a plain shape carrying the text (MS-ODRAWXML §2.2.5 / §3.5).
+  DrawingML 里 OMML 的 ``m:r`` 用 ``a:rPr`` / ``a:t``，不是 WordprocessingML 的 w 前缀。  / in DrawingML, OMML's ``m:r`` uses ``a:rPr`` / ``a:t``, not the WordprocessingML w prefix.  / in DrawingML, OMML's ``m:r`` uses ``a:rPr`` / ``a:t``, not the WordprocessingML w prefix.
 
-本模块不依赖 python-pptx —— 全部直接写 OOXML，保持与 ooxml-bridge 同一口径。
+本模块不依赖 python-pptx —— 全部直接写 OOXML，保持与 ooxml-bridge 同一口径。  / this module does not depend on python-pptx — everything is written as raw OOXML, consistent with ooxml-bridge.  / this module does not depend on python-pptx — everything is written as raw OOXML, consistent with ooxml-bridge.
 """
 from __future__ import annotations
 
@@ -29,10 +29,10 @@ A14 = lambda t: qn("a14", t)
 MC = lambda t: qn("mc", t)
 R = lambda t: qn("r", t)
 
-EMU = 914400  # 1 英寸
+EMU = 914400  # 1 英寸 / 1 inch
 
 
-# ------------------------------------------------------------------ 工具
+# ------------------------------------------------------------------ 工具  / utilities  / utilities
 
 def _next_cnv_id(container: etree._Element) -> int:
     ids = []
@@ -58,9 +58,9 @@ def _set_xfrm(sppr: etree._Element, x: int, y: int, cx: int, cy: int) -> None:
 
 
 def _style_rpr(rpr: etree._Element, font: Optional[Dict[str, Any]] = None) -> None:
-    """按 DrawingML 规范把 font 字典写进 a:rPr / a:defRPr。
+    """按 DrawingML 规范把 font 字典写进 a:rPr / a:defRPr。  / Writes a font dict into a:rPr / a:defRPr per the DrawingML spec.  / Writes a font dict into a:rPr / a:defRPr per the DrawingML spec.
 
-    支持 name / size(磅) / bold / italic / underline / color(#RRGGBB)。
+    支持 name / size(磅) / bold / italic / underline / color(#RRGGBB)。  / supports name / size(pt) / bold / italic / underline / color(#RRGGBB).  / supports name / size(pt) / bold / italic / underline / color(#RRGGBB).
     """
     rpr.set("lang", "zh-CN")
     if not font:
@@ -72,11 +72,11 @@ def _style_rpr(rpr: etree._Element, font: Optional[Dict[str, Any]] = None) -> No
     if font.get("underline"):
         rpr.set("u", "sng")
     if font.get("size") is not None:
-        rpr.set("sz", str(int(float(font["size"]) * 100)))  # 百分之一磅
-    # 关键：CT_TextCharacterProperties 的子元素顺序由 xsd:sequence 严格约束：
+        rpr.set("sz", str(int(float(font["size"]) * 100)))  # 百分之一磅 / hundredths of a point
+    # 关键：CT_TextCharacterProperties 的子元素顺序由 xsd:sequence 严格约束：  / key: CT_TextCharacterProperties child order is strictly constrained by xsd:sequence:  / key: CT_TextCharacterProperties child order is strictly constrained by xsd:sequence:
     #   ln → fill(solidFill/…) → effect → highlight → underline → latin → ea → cs → …
-    # solidFill 必须在 latin/ea 之前，否则 PowerPoint 打开时提示"发现问题，可修复"
-    # （python-pptx 校验宽松所以读回无感，Office 严格校验才暴露）。
+    # solidFill 必须在 latin/ea 之前，否则 PowerPoint 打开时提示"发现问题，可修复"  / solidFill must come before latin/ea, or PowerPoint reports "found a problem, repairable"  / solidFill must come before latin/ea, or PowerPoint reports "found a problem, repairable"
+    # （python-pptx 校验宽松所以读回无感，Office 严格校验才暴露）。  / (python-pptx validates loosely so it reads back fine; only strict Office validation exposes it).  / (python-pptx validates loosely so it reads back fine; only strict Office validation exposes it).
     if font.get("color"):
         solid = etree.SubElement(rpr, A("solidFill"))
         clr = etree.SubElement(solid, A("srgbClr"))
@@ -84,15 +84,15 @@ def _style_rpr(rpr: etree._Element, font: Optional[Dict[str, Any]] = None) -> No
     if font.get("name"):
         latin = etree.SubElement(rpr, A("latin"))
         latin.set("typeface", str(font["name"]))
-        ea = etree.SubElement(rpr, A("ea"))       # 中日韩字体
+        ea = etree.SubElement(rpr, A("ea"))       # 中日韩字体 / East Asian font
         ea.set("typeface", str(font["name"]))
 
 
 def _add_text(body: etree._Element, text: str,
               font: Optional[Dict[str, Any]] = None) -> None:
-    """给 txBody 追加段落（保留已有段落）。\\n 拆成多段 a:p。
+    """给 txBody 追加段落（保留已有段落）。\\n 拆成多段 a:p。  / Appends paragraphs to txBody (keeping existing ones). \n splits into multiple a:p.  / Appends paragraphs to txBody (keeping existing ones). \n splits into multiple a:p.
 
-    每段都设 a:pPr/a:defRPr，使空段落与后续追加文本也继承字体。
+    每段都设 a:pPr/a:defRPr，使空段落与后续追加文本也继承字体。  / every paragraph gets a:pPr/a:defRPr so empty paragraphs and later text inherit the font too.  / every paragraph gets a:pPr/a:defRPr so empty paragraphs and later text inherit the font too.
     """
     lines = str(text).split("\n") if text else [""]
     for line in lines:
@@ -110,22 +110,22 @@ def _add_text(body: etree._Element, text: str,
         _style_rpr(end, font)
 
 
-# ------------------------------------------------------------------ 图片
+# ------------------------------------------------------------------ 图片  / images  / images
 
 def add_picture(page, source, name: str = "Picture", left: int = EMU, top: int = EMU,
                 width: int = 3 * EMU, height: int = 2 * EMU,
                 descr: str = "") -> Dict[str, Any]:
-    """给 SlidePage 插入一张图片，返回 ``{"rid", "part", "name"}``。
+    """给 SlidePage 插入一张图片，返回 ``{"rid", "part", "name"}``。  / Inserts an image into a SlidePage, returning ``{"rid", "part", "name"}``.  / Inserts an image into a SlidePage, returning ``{"rid", "part", "name"}``.
 
-    ``source`` 可以是路径、bytes、base64 data URI、URL、副文件节点
-    （``{"$media": ...}`` 五模式）或 ``{"data": "<base64>"}`` 对象。
-    按 §19.3.1.37 生成 p:pic，并把图片字节存进 ppt/media。
+    ``source`` 可以是路径、bytes、base64 data URI、URL、副文件节点  / ``source`` may be a path, bytes, base64 data URI, URL, sidecar node  / ``source`` may be a path, bytes, base64 data URI, URL, sidecar node
+    （``{"$media": ...}`` 五模式）或 ``{"data": "<base64>"}`` 对象。  / (``{"$media": ...}`` five modes) or a ``{"data": "<base64>"}`` object.  / (``{"$media": ...}`` five modes) or a ``{"data": "<base64>"}`` object.
+    按 §19.3.1.37 生成 p:pic，并把图片字节存进 ppt/media。  / generates p:pic per §19.3.1.37 and stores the image bytes in ppt/media.  / generates p:pic per §19.3.1.37 and stores the image bytes in ppt/media.
     """
     from .media import resolve_source
     pkg = page.presentation.package
     resolved = resolve_source(source)
     if resolved is not source:
-        source = resolved                  # 副文件五模式已转 data URI（mime 正确）
+        source = resolved                  # 副文件五模式已转 data URI（mime 正确） / sidecar five modes already converted to data URI (correct mime)
     if isinstance(source, str) and source.startswith("data:"):
         raw = base64.b64decode(source.split(",", 1)[1])
         head = source[5:].split(";", 1)[0]
@@ -146,7 +146,7 @@ def add_picture(page, source, name: str = "Picture", left: int = EMU, top: int =
         ext = "jpeg"
     ctype = DEFAULT_TYPES.get(ext, "application/octet-stream")
 
-    # 选一个不重名的 media part
+    # 选一个不重名的 media part  / pick a media part with a unique name  / pick a media part with a unique name
     n = 1
     while True:
         partname = "/ppt/media/image%d.%s" % (n, ext)
@@ -190,10 +190,10 @@ def add_picture(page, source, name: str = "Picture", left: int = EMU, top: int =
     return {"rid": rid, "part": partname, "name": name, "id": cnv_id}
 
 
-# ------------------------------------------------------------------ 公式
+# ------------------------------------------------------------------ 公式  / formulas  / formulas
 
 def omml_run(text: str, italic: bool = False) -> etree._Element:
-    """构造一个 OMML ``m:r``（DrawingML 上下文：a:rPr + a:t）。"""
+    """构造一个 OMML ``m:r``（DrawingML 上下文：a:rPr + a:t）。 / Builds an OMML ``m:r`` (DrawingML context: a:rPr + a:t). / Builds an OMML ``m:r`` (DrawingML context: a:rPr + a:t)."""
     run = etree.Element(M("r"))
     rpr = etree.SubElement(run, A("rPr"))
     if italic:
@@ -204,10 +204,10 @@ def omml_run(text: str, italic: bool = False) -> etree._Element:
 
 
 def build_omath(expr: str) -> etree._Element:
-    """把类 LaTeX 的极简表达式转成 OMML ``m:oMath``。
+    """把类 LaTeX 的极简表达式转成 OMML ``m:oMath``。  / Converts a minimal LaTeX-like expression into OMML ``m:oMath``.  / Converts a minimal LaTeX-like expression into OMML ``m:oMath``.
 
-    支持：``frac(a,b)``、``sqrt(x)``、``x^2``、``x_1``、``a/b``、普通文本。
-    这不是完整 LaTeX 解析器，只覆盖常见情形；复杂公式请用 m:oMath 原始 XML。
+    支持：``frac(a,b)``、``sqrt(x)``、``x^2``、``x_1``、``a/b``、普通文本。  / supports ``frac(a,b)``, ``sqrt(x)``, ``x^2``, ``x_1``, ``a/b``, plain text.  / supports ``frac(a,b)``, ``sqrt(x)``, ``x^2``, ``x_1``, ``a/b``, plain text.
+    这不是完整 LaTeX 解析器，只覆盖常见情形；复杂公式请用 m:oMath 原始 XML。  / not a full LaTeX parser — common cases only; for complex formulas use raw m:oMath XML.  / not a full LaTeX parser — common cases only; for complex formulas use raw m:oMath XML.
     """
     import re
     omath = etree.Element(M("oMath"))
@@ -245,15 +245,15 @@ def build_omath(expr: str) -> etree._Element:
 def add_math(page, expr: str, left: int = EMU, top: int = EMU,
              width: int = 5 * EMU, height: int = EMU,
              display: bool = False) -> etree._Element:
-    """给 SlidePage 插入公式（a14:m + mc:AlternateContent + Fallback）。
+    """给 SlidePage 插入公式（a14:m + mc:AlternateContent + Fallback）。  / Inserts a formula into a SlidePage (a14:m + mc:AlternateContent + Fallback).  / Inserts a formula into a SlidePage (a14:m + mc:AlternateContent + Fallback).
 
-    按 MS-ODRAWXML §2.2.5：``mc:Choice Requires="a14"`` 里放 ``a14:m``，
-    ``mc:Fallback`` 里放一个普通 ``p:sp`` 承载纯文本，供老版本 Office 显示。
+    按 MS-ODRAWXML §2.2.5：``mc:Choice Requires="a14"`` 里放 ``a14:m``，  / per MS-ODRAWXML §2.2.5: ``a14:m`` goes inside ``mc:Choice Requires="a14"``,  / per MS-ODRAWXML §2.2.5: ``a14:m`` goes inside ``mc:Choice Requires="a14"``,
+    ``mc:Fallback`` 里放一个普通 ``p:sp`` 承载纯文本，供老版本 Office 显示。  / and a plain ``p:sp`` carrying the text goes inside ``mc:Fallback`` for older Office versions.  / and a plain ``p:sp`` carrying the text goes inside ``mc:Fallback`` for older Office versions.
     """
     tree = page.sp_tree
     cnv_id = _next_cnv_id(tree)
-    # 关键：mc:Choice Requires="a14" 里的前缀必须在作用域内声明，
-    # 否则 Office 会忽略整个 Choice（lxml 默认生成 ns0/ns1 前缀 → 公式丢失）。
+    # 关键：mc:Choice Requires="a14" 里的前缀必须在作用域内声明，  / key: prefixes used inside mc:Choice Requires="a14" must be declared in scope,  / key: prefixes used inside mc:Choice Requires="a14" must be declared in scope,
+    # 否则 Office 会忽略整个 Choice（lxml 默认生成 ns0/ns1 前缀 → 公式丢失）。  / or Office ignores the whole Choice (lxml's default ns0/ns1 prefixes -> formula lost).  / or Office ignores the whole Choice (lxml's default ns0/ns1 prefixes -> formula lost).
     alt = etree.SubElement(tree, MC("AlternateContent"),
                            nsmap={"mc": NS["mc"], "a14": NS["a14"], "m": NS["m"]})
     choice = etree.SubElement(alt, MC("Choice"))
@@ -265,7 +265,7 @@ def add_math(page, expr: str, left: int = EMU, top: int = EMU,
         omath = etree.SubElement(para, M("oMath"))
     else:
         omath = math
-    # 把 build_omath 的子元素搬进来
+    # 把 build_omath 的子元素搬进来  / move build_omath's children in  / move build_omath's children in
     for child in list(build_omath(expr)):
         omath.append(child)
 
@@ -292,12 +292,12 @@ def add_math(page, expr: str, left: int = EMU, top: int = EMU,
     return alt
 
 
-# ------------------------------------------------------------------ 形状
+# ------------------------------------------------------------------ 形状  / shapes  / shapes
 
 _PRESET = {"rect": "rect", "rounded": "roundRect", "ellipse": "ellipse",
            "triangle": "triangle", "diamond": "diamond", "arrow": "rightArrow",
            "star": "star5", "hexagon": "hexagon", "line": "line",
-           # 常见别名（PowerPoint / python-pptx / 直觉写法）
+           # 常见别名（PowerPoint / python-pptx / 直觉写法）  / common aliases (PowerPoint / python-pptx / intuitive spellings)  / common aliases (PowerPoint / python-pptx / intuitive spellings)
            "roundrect": "roundRect", "round_rect": "roundRect",
            "circle": "ellipse", "oval": "ellipse",
            "rightarrow": "rightArrow", "right_arrow": "rightArrow",
@@ -309,7 +309,7 @@ def add_shape(page, kind: str = "rect", text: str = "", left: int = EMU, top: in
               width: int = 2 * EMU, height: int = EMU,
               fill: Optional[str] = None, line: Optional[str] = None,
               font: Optional[Dict[str, Any]] = None) -> etree._Element:
-    """加一个自选图形（p:sp + a:prstGeom），支持填充/线条颜色（6 位 hex）。"""
+    """加一个自选图形（p:sp + a:prstGeom），支持填充/线条颜色（6 位 hex）。 / Adds a preset shape (p:sp + a:prstGeom) with fill/line colors (6-digit hex). / Adds a preset shape (p:sp + a:prstGeom) with fill/line colors (6-digit hex)."""
     tree = page.sp_tree
     cnv_id = _next_cnv_id(tree)
     sp = etree.SubElement(tree, P("sp"))
@@ -345,7 +345,7 @@ def add_shape(page, kind: str = "rect", text: str = "", left: int = EMU, top: in
     return sp
 
 
-# ------------------------------------------------------------------ 语义 JSON -> pptx
+# ------------------------------------------------------------------ 语义 JSON -> pptx  / semantic JSON -> pptx  / semantic JSON -> pptx
 
 _SKELETON = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst/><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>"""
@@ -360,10 +360,10 @@ _LAYOUT_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1"><p:cSld name="Blank"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>"""
 
 def _load_theme() -> bytes:
-    """读取合规的完整主题模板（fontScheme 含 ea/cs、fmtScheme 四列表各 3 项）。
+    """读取合规的完整主题模板（fontScheme 含 ea/cs、fmtScheme 四列表各 3 项）。  / Loads a compliant full theme template (fontScheme with ea/cs; fmtScheme with 3 items in each of its four lists).  / Loads a compliant full theme template (fontScheme with ea/cs; fmtScheme with 3 items in each of its four lists).
 
-    之前硬编码的极简主题 fmtScheme 四个列表为空、fontScheme 缺 ea/cs，
-    PowerPoint 打开时判定为损坏并提示"可修复"。改用随包附带的完整主题。
+    之前硬编码的极简主题 fmtScheme 四个列表为空、fontScheme 缺 ea/cs，  / the previously hardcoded minimal theme had empty fmtScheme lists and a fontScheme missing ea/cs;  / the previously hardcoded minimal theme had empty fmtScheme lists and a fontScheme missing ea/cs;
+    PowerPoint 打开时判定为损坏并提示"可修复"。改用随包附带的完整主题。  / PowerPoint judged it corrupt with a "repairable" hint. Switched to the full theme shipped with the package.  / PowerPoint judged it corrupt with a "repairable" hint. Switched to the full theme shipped with the package.
     """
     import os
     path = os.path.join(os.path.dirname(__file__), "theme_default.xml")
@@ -372,7 +372,7 @@ def _load_theme() -> bytes:
 
 
 def build_presentation_skeleton(pkg: Package) -> None:
-    """向空包写入最小可用的 theme/master/layout/presentation 骨架。"""
+    """向空包写入最小可用的 theme/master/layout/presentation 骨架。 / Writes a minimal working theme/master/layout/presentation skeleton into an empty package. / Writes a minimal working theme/master/layout/presentation skeleton into an empty package."""
     pkg.defaults.update({"rels": CT["rels"], "xml": CT["xml"],
                          "png": DEFAULT_TYPES["png"], "jpeg": DEFAULT_TYPES["jpeg"],
                          "jpg": DEFAULT_TYPES["jpg"]})
@@ -400,9 +400,9 @@ def build_presentation_skeleton(pkg: Package) -> None:
 
 
 def build_from_semantic(data: Dict[str, Any]) -> Package:
-    """从语义 JSON 生成一份 pptx 包（不再拒绝！）。
+    """从语义 JSON 生成一份 pptx 包（不再拒绝！）。  / Generates a pptx package from semantic JSON (no more refusing!).  / Generates a pptx package from semantic JSON (no more refusing!).
 
-    语义格式::
+    语义格式::  / Semantic format::  / Semantic format::
 
         {"kind": "slide", "size": {"width": 13.33, "height": 7.5},
          "slides": [
@@ -432,10 +432,10 @@ def build_from_semantic(data: Dict[str, Any]) -> Package:
     pres.mark_dirty()
 
     def _emu(value, default: float) -> int:
-        """坐标单位自适应：>=1000 视为 EMU（原生单位），否则按英寸。
+        """坐标单位自适应：>=1000 视为 EMU（原生单位），否则按英寸。  / Coordinate-unit auto-detection: >=1000 means EMU (native units), otherwise inches.  / Coordinate-unit auto-detection: >=1000 means EMU (native units), otherwise inches.
 
-        1 英寸 = 914400 EMU；13.33 英寸 = 12192000 EMU。
-        超过 1000 的数值不可能是合理的英寸位置，故判为 EMU。
+        1 英寸 = 914400 EMU；13.33 英寸 = 12192000 EMU。  / 1 inch = 914400 EMU; 13.33 inches = 12192000 EMU.  / 1 inch = 914400 EMU; 13.33 inches = 12192000 EMU.
+        超过 1000 的数值不可能是合理的英寸位置，故判为 EMU。  / a value over 1000 cannot be a sensible inch position, hence EMU.  / a value over 1000 cannot be a sensible inch position, hence EMU.
         """
         v = float(value if value is not None else default)
         return int(v) if abs(v) >= 1000 else int(v * EMU)
@@ -452,7 +452,7 @@ def build_from_semantic(data: Dict[str, Any]) -> Package:
             etree.SubElement(solid, A("srgbClr")).set(
                 "val", str(bg).lstrip("#")[:6])
             etree.SubElement(bg_pr, A("effectLst"))
-            c_sld.insert(0, bg_el)          # p:bg 必须早于 p:spTree
+            c_sld.insert(0, bg_el)          # p:bg 必须早于 p:spTree / p:bg must precede p:spTree
             page.part.mark_dirty()
         title = spec.get("title")
         if title:
@@ -469,7 +469,7 @@ def build_from_semantic(data: Dict[str, Any]) -> Package:
             if typ == "textbox":
                 page.add_textbox(sh.get("text", ""), x, y, w, h, font=font)
             elif typ == "shape":
-                # 同时兼容 kind / shape 两种字段名
+                # 同时兼容 kind / shape 两种字段名  / accept both field names kind / shape  / accept both field names kind / shape
                 kind = sh.get("kind") or sh.get("shape") or "rect"
                 add_shape(page, kind, sh.get("text", ""), x, y, w, h,
                           sh.get("fill"), sh.get("line"), font=font)

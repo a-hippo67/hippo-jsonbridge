@@ -1,9 +1,9 @@
-"""本地 HTTP 服务（标准库 http.server，零依赖）。
+"""本地 HTTP 服务（标准库 http.server，零依赖）。  / Local HTTP service (stdlib http.server, zero dependencies).  / Local HTTP service (stdlib http.server, zero dependencies).
 
     python -m jsontool web --port 8050
 
-所有 API 端点都只是 :class:`web.service.Service` 的薄封装——CLI / GUI / Web
-调的是同一个门面，不会产生三套逻辑。静态页面是 spells 目录下的单文件 SPA。
+所有 API 端点都只是 :class:`web.service.Service` 的薄封装——CLI / GUI / Web  / every API endpoint is a thin wrapper over :class:`web.service.Service` — CLI / GUI / Web  / every API endpoint is a thin wrapper over :class:`web.service.Service` — CLI / GUI / Web
+调的是同一个门面，不会产生三套逻辑。静态页面是 spells 目录下的单文件 SPA。  / all call the same facade, so no three sets of logic. The static page is a single-file SPA under the spells directory.  / all call the same facade, so no three sets of logic. The static page is a single-file SPA under the spells directory.
 """
 from __future__ import annotations
 
@@ -29,8 +29,8 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "HippoJSONBridge/1.0"
     service: Service = None  # type: ignore[assignment]
 
-    # ---------------------------------------------------------- 基础响应
-    def log_message(self, fmt, *args):  # 静音，避免刷屏
+    # ---------------------------------------------------------- 基础响应  / basic responses  / basic responses
+    def log_message(self, fmt, *args):  # 静音，避免刷屏 / silence; avoid log spam
         pass
 
     def _send(self, code: int, body: bytes, ctype: str,
@@ -232,7 +232,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def create_server(host: str = "127.0.0.1", port: int = 8050,
                   root: Optional[str] = None) -> ThreadingHTTPServer:
-    """建服务（不启动）。返回实例，调用方 .serve_forever() / .shutdown()。"""
+    """建服务（不启动）。返回实例，调用方 .serve_forever() / .shutdown()。 / Builds the service (not started). Returns the instance; the caller runs .serve_forever() / .shutdown(). / Builds the service (not started). Returns the instance; the caller runs .serve_forever() / .shutdown()."""
     s = Service(root)
     handler = type("BoundHandler", (Handler,), {"service": s})
     httpd = ThreadingHTTPServer((host, port), handler)

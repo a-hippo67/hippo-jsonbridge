@@ -1,8 +1,8 @@
-"""Ogg 音频容器 格式转换器（单一格式模块）。
+"""Ogg 音频容器 格式转换器（单一格式模块）。  / Ogg audio container format converter (single-format module).  / Ogg audio container format converter (single-format module).
 
-页级结构：OggS 头 + 段表 + payload。build 时按页重组并重算 CRC
-（polynomial 0x04c11db7，不反射）——未改动的页字节级一致，改过
-payload 的页 CRC 也会被正确重算。
+页级结构：OggS 头 + 段表 + payload。build 时按页重组并重算 CRC  / page-level structure: OggS header + segment table + payload. build reassembles pages and recomputes CRC  / page-level structure: OggS header + segment table + payload. build reassembles pages and recomputes CRC
+（polynomial 0x04c11db7，不反射）——未改动的页字节级一致，改过  / (polynomial 0x04c11db7, not reflected) — untouched pages are byte-identical, and pages with  / (polynomial 0x04c11db7, not reflected) — untouched pages are byte-identical, and pages with
+payload 的页 CRC 也会被正确重算。  / modified payload get their CRC correctly recomputed.  / modified payload get their CRC correctly recomputed.
 """
 from __future__ import annotations
 
@@ -132,7 +132,7 @@ class OggHandler(Handler):
             head += bytes([0, p.get("header_type", 0)])
             head += struct.pack("<qII", p.get("granule", -1),
                                 p.get("serial", 0), p.get("seq", 0))
-            head += b"\0\0\0\0"            # CRC 占位
+            head += b"\0\0\0\0"            # CRC 占位 / CRC placeholder
             head += bytes([nseg]) + segs
             crc = ogg_crc(bytes(head) + payload)
             struct.pack_into("<I", head, 22, crc)

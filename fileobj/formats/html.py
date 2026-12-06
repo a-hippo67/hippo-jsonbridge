@@ -1,6 +1,6 @@
-"""HTML 网页 格式转换器（单一格式模块）。
+"""HTML 网页 格式转换器（单一格式模块）。  / HTML web page format converter (single-format module).  / HTML web page format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class HtmlHandler(Handler):
-    """html / htm：原文 + 提取的 title/链接等 meta。"""
+    """html / htm：原文 + 提取的 title/链接等 meta。 / html / htm: raw text + extracted meta (title/links, etc.). / html / htm: raw text + extracted meta (title/links, etc.)."""
 
     kind = "markup"
     name = "html"

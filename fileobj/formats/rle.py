@@ -1,6 +1,6 @@
-"""Golly RLE 图案 格式转换器（单一格式模块）。
+"""Golly RLE 图案 格式转换器（单一格式模块）。  / Golly RLE pattern format converter (single-format module).  / Golly RLE pattern format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class RleHandler(Handler):
-    """Golly RLE：header + pattern 字符串为真相（可逆），cells 是展开视图。"""
+    """Golly RLE：header + pattern 字符串为真相（可逆），cells 是展开视图。 / Golly RLE: the header + pattern string is the truth (reversible); cells is the expanded view. / Golly RLE: the header + pattern string is the truth (reversible); cells is the expanded view."""
 
     kind = "cellular-rle"
     name = "rle"
@@ -75,7 +75,7 @@ class RleHandler(Handler):
         pattern = pattern[:pattern.index("!") + 1] if "!" in pattern else pattern
         trailing_newline = raw.endswith(b"\n")
 
-        # 展开坐标（0 起）：b=死 o=活 $=换行
+        # 展开坐标（0 起）：b=死 o=活 $=换行  / expanded coordinates (0-based): b=dead o=alive $=newline  / expanded coordinates (0-based): b=dead o=alive $=newline
         cells: List[List[int]] = []
         x = y = 0
         count_str = ""
@@ -123,7 +123,7 @@ class RleHandler(Handler):
         if content.get("trailing_newline"):
             text += "\n"
         if content.get("line_endings") == "crlf":
-            text = text.replace("\r\n", "\n").replace("\n", "\r\n")   # 先归一，避免 \r\r\n
+            text = text.replace("\r\n", "\n").replace("\n", "\r\n")   # normalize first, avoid \r\r\n
         with open(path, "wb") as fh:
             fh.write(encode_text(text, "utf-8"))
 

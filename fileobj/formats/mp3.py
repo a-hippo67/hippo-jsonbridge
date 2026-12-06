@@ -1,6 +1,6 @@
-"""MP3 音频 格式转换器（单一格式模块）。
+"""MP3 音频 格式转换器（单一格式模块）。  / MP3 audio format converter (single-format module).  / MP3 audio format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class Mp3Handler(Handler):
-    """MP3：音频流透传 + ID3v1/v1.1 标签解析（latin-1 双射解码，保证字节可逆）。"""
+    """MP3：音频流透传 + ID3v1/v1.1 标签解析（latin-1 双射解码，保证字节可逆）。 / MP3: audio stream passthrough + ID3v1/v1.1 tag parsing (bijective latin-1 decoding, byte-reversible). / MP3: audio stream passthrough + ID3v1/v1.1 tag parsing (bijective latin-1 decoding, byte-reversible)."""
 
     kind = "audio-stream"
     name = "mp3"
@@ -58,10 +58,10 @@ class Mp3Handler(Handler):
             audio = audio[:-128]
             comment = tag[97:127]
             track = None
-            if comment[28] == 0 and comment[29] != 0:   # ID3v1.1 轨道号
+            if comment[28] == 0 and comment[29] != 0:   # ID3v1.1 轨道号 / ID3v1.1 track number
                 track = comment[29]
                 comment = comment[:28] + b"\x00"
-            # 只剥 \x00 不剥空格：ID3v1 里尾部空格与 \0 是不同的字节，剥空格会破坏往返
+            # 只剥 \x00 不剥空格：ID3v1 里尾部空格与 \0 是不同的字节，剥空格会破坏往返  / strip only \x00, not spaces: in ID3v1 a trailing space and \0 are different bytes; stripping spaces breaks the roundtrip  / strip only \x00, not spaces: in ID3v1 a trailing space and \0 are different bytes; stripping spaces breaks the roundtrip
             content["id3v1"] = {
                 "title": tag[3:33].rstrip(b"\x00").decode("latin-1"),
                 "artist": tag[33:63].rstrip(b"\x00").decode("latin-1"),
@@ -88,7 +88,7 @@ class Mp3Handler(Handler):
         tag = c.get("id3v1")
         if tag:
             def field(text: str, size: int) -> bytes:
-                """ID3v1 没有编码声明：latin-1 写不下时按简中环境惯例走 GBK 字节。"""
+                """ID3v1 没有编码声明：latin-1 写不下时按简中环境惯例走 GBK 字节。 / ID3v1 has no encoding declaration: bytes that do not fit latin-1 are written as GBK, per Simplified-Chinese convention. / ID3v1 has no encoding declaration: bytes that do not fit latin-1 are written as GBK, per Simplified-Chinese convention."""
                 try:
                     raw = text.encode("latin-1")
                 except UnicodeEncodeError:
@@ -100,7 +100,7 @@ class Mp3Handler(Handler):
             track = tag.get("track")
             comment = tag.get("comment", "").encode("latin-1", "replace")[:28]
             if track is not None:
-                # ID3v1.1 布局：comment(28) + \0 + track(1)，共 30 字节，genre 另算
+                # ID3v1.1 布局：comment(28) + \0 + track(1)，共 30 字节，genre 另算  / ID3v1.1 layout: comment(28) + \0 + track(1), 30 bytes total; genre is separate  / ID3v1.1 layout: comment(28) + \0 + track(1), 30 bytes total; genre is separate
                 body += comment.ljust(28, b"\x00") + b"\x00" + bytes([int(track) & 0xFF])
             else:
                 body += tag.get("comment", "").encode("latin-1", "replace").ljust(30, b"\x00")[:30]

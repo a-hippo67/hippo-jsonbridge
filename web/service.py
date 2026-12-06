@@ -1,14 +1,14 @@
-"""三模式共用服务门面（纯 Python，无 HTTP / Qt 依赖，可无头单测）。
+"""三模式共用服务门面（纯 Python，无 HTTP / Qt 依赖，可无头单测）。  / The shared service facade for all three modes (pure Python, no HTTP/Qt dependency, headless-testable).  / The shared service facade for all three modes (pure Python, no HTTP/Qt dependency, headless-testable).
 
-CLI 的 ``jsontool web ...``、GUI 的 Web 工作台、HTTP API 全部调用这里，
-保证「同一个 JSON 对象在三种模式下得到同一结果」。
+CLI 的 ``jsontool web ...``、GUI 的 Web 工作台、HTTP API 全部调用这里，  / the CLI's ``jsontool web ...``, the GUI's Web workbench, and the HTTP API all call here,  / the CLI's ``jsontool web ...``, the GUI's Web workbench, and the HTTP API all call here,
+保证「同一个 JSON 对象在三种模式下得到同一结果」。  / guaranteeing "the same JSON object yields the same result in all three modes".  / guaranteeing "the same JSON object yields the same result in all three modes".
 
-统一返回结构::
+统一返回结构::  / Unified return structure::  / Unified return structure::
 
     {"ok": bool, "data": {...}, "error": str | None}
 
-服务可挂载在一个"共享目录"上：CLI 导出、GUI 编辑、Web 预览看到的
-是同一批对象/产物，这就是多模式嵌合。
+服务可挂载在一个"共享目录"上：CLI 导出、GUI 编辑、Web 预览看到的  / the service can mount on a "shared directory": what CLI export, GUI editing, and Web preview see  / the service can mount on a "shared directory": what CLI export, GUI editing, and Web preview see
+是同一批对象/产物，这就是多模式嵌合。  / is the same set of objects/artifacts — that is multi-mode integration.  / is the same set of objects/artifacts — that is multi-mode integration.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def default_root() -> str:
-    """共享目录默认位置：项目根/.web-workspace（可移植，不碰用户目录）。"""
+    """共享目录默认位置：项目根/.web-workspace（可移植，不碰用户目录）。 / Default shared-directory location: project root/.web-workspace (portable, never touches the user's home). / Default shared-directory location: project root/.web-workspace (portable, never touches the user's home)."""
     return os.path.join(ROOT, ".web-workspace")
 
 
@@ -37,7 +37,7 @@ def fail(msg: str, **data) -> Dict[str, Any]:
 
 
 class Service:
-    """共享服务：对象集合 + 转换 + 预览 + 动画 + 笔记 + 外接协议。"""
+    """共享服务：对象集合 + 转换 + 预览 + 动画 + 笔记 + 外接协议。 / The shared service: object collection + convert + preview + animation + notes + external protocol. / The shared service: object collection + convert + preview + animation + notes + external protocol."""
 
     def __init__(self, root: Optional[str] = None):
         self.root = os.path.abspath(root or default_root())
@@ -49,7 +49,7 @@ class Service:
         if not os.path.exists(self.state_path):
             self._save_state({"docs": {}})
 
-    # ---------------------------------------------------------- 状态
+    # ---------------------------------------------------------- 状态  / status  / status
     def _load_state(self) -> Dict[str, Any]:
         try:
             with open(self.state_path, "r", encoding="utf-8") as fh:
@@ -73,7 +73,7 @@ class Service:
         self._save_state(state)
         return "d%04d" % n
 
-    # ---------------------------------------------------------- 对象 CRUD
+    # ---------------------------------------------------------- 对象 CRUD  / object CRUD  / object CRUD
     def list(self) -> Dict[str, Any]:
         state = self._load_state()
         docs = []
@@ -122,10 +122,10 @@ class Service:
         except Exception as exc:
             return fail(exc, id=doc_id)
 
-    # ---------------------------------------------------------- 转换
+    # ---------------------------------------------------------- 转换  / convert  / convert
     def to_json(self, path: str, *, depth: int = 3, flat: bool = False,
                 name: Optional[str] = None) -> Dict[str, Any]:
-        """文件 -> JSON 对象并存入共享工作区。"""
+        """文件 -> JSON 对象并存入共享工作区。 / File -> JSON object, stored into the shared workspace. / File -> JSON object, stored into the shared workspace."""
         try:
             import jsontool
             obj = jsontool.open_flow(path, depth=depth, flat=flat).json()
@@ -140,12 +140,12 @@ class Service:
 
     def export(self, doc_id: str, filename: str, *,
                group: Optional[str] = None, no_net: bool = False) -> Dict[str, Any]:
-        """共享 JSON 对象 -> 文件，落到共享 out/ 目录，返回下载名。"""
+        """共享 JSON 对象 -> 文件，落到共享 out/ 目录，返回下载名。 / Shared JSON object -> file, landing in the shared out/ directory; returns the download name. / Shared JSON object -> file, landing in the shared out/ directory; returns the download name."""
         got = self.get(doc_id)
         if not got["ok"]:
             return got
         obj = got["data"]["object"]
-        # 路径安全：只取文件名
+        # 路径安全：只取文件名  / path safety: basename only  / path safety: basename only
         filename = os.path.basename(filename)
         ext = os.path.splitext(filename)[1].lstrip(".").lower()
         try:
@@ -169,7 +169,7 @@ class Service:
             return fail(exc, path=path)
 
     def external(self, doc_id: str, target: str, *, no_net: bool = False) -> Dict[str, Any]:
-        """把 JSON 里的外接节点装配成目录或 zip，落到共享 out/。"""
+        """把 JSON 里的外接节点装配成目录或 zip，落到共享 out/。 / Assembles the JSON's external nodes into a directory or zip, landing in the shared out/. / Assembles the JSON's external nodes into a directory or zip, landing in the shared out/."""
         got = self.get(doc_id)
         if not got["ok"]:
             return got
@@ -188,9 +188,9 @@ class Service:
         except Exception as exc:
             return fail(exc, id=doc_id, file=target)
 
-    # ---------------------------------------------------------- 预览
+    # ---------------------------------------------------------- 预览  / preview  / preview
     def preview(self, path: str) -> Dict[str, Any]:
-        """深度预览：返回分层报告 + base64 PNG（Web/GUI 共用 inspect 引擎）。"""
+        """深度预览：返回分层报告 + base64 PNG（Web/GUI 共用 inspect 引擎）。 / Deep preview: returns the layered report + base64 PNGs (Web/GUI share the inspect engine). / Deep preview: returns the layered report + base64 PNGs (Web/GUI share the inspect engine)."""
         try:
             from qtgui.filepreview import analyze
             import base64
@@ -212,7 +212,7 @@ class Service:
             json.dump(got["data"]["object"], fh, ensure_ascii=False)
         return self.preview(tmp)
 
-    # ---------------------------------------------------------- 动画 / 朗读
+    # ---------------------------------------------------------- 动画 / 朗读  / animation / narration  / animation / narration
     def anim(self, doc_id: str, *, fmt: str = "html", fps: int = 12,
              use_tts: bool = True) -> Dict[str, Any]:
         got = self.get(doc_id)
@@ -243,7 +243,7 @@ class Service:
 
     def anim3d(self, doc_id: str, *, fmt: str = "html", fps: int = 12,
                scale: float = 0.6, use_tts: bool = True) -> Dict[str, Any]:
-        """3D 场景动画 -> MP4 / GIF / HTML（与 CLI/GUI 共用同一管线）。"""
+        """3D 场景动画 -> MP4 / GIF / HTML（与 CLI/GUI 共用同一管线）。 / 3D scene animation -> MP4 / GIF / HTML (same pipeline as CLI/GUI). / 3D scene animation -> MP4 / GIF / HTML (same pipeline as CLI/GUI)."""
         got = self.get(doc_id)
         if not got["ok"]:
             return got
@@ -281,7 +281,7 @@ class Service:
         except Exception as exc:
             return fail(exc, text=text[:40])
 
-    # ---------------------------------------------------------- Office 合成/切割
+    # ---------------------------------------------------------- Office 合成/切割  / Office merge/split  / Office merge/split
     def office_merge(self, paths, out_name: str, *,
                      mode: str = "semantic") -> Dict[str, Any]:
         try:
@@ -303,7 +303,7 @@ class Service:
         except Exception as exc:
             return fail(exc, path=path, by=by)
 
-    # ---------------------------------------------------------- 笔记桥
+    # ---------------------------------------------------------- 笔记桥  / notes bridge  / notes bridge
     def notes(self, path: str, target: str, *, assume_yes: bool = True,
               name: Optional[str] = None) -> Dict[str, Any]:
         try:
@@ -319,7 +319,7 @@ class Service:
         except Exception as exc:
             return fail(exc, path=path, target=target)
 
-    # ---------------------------------------------------------- 元数据
+    # ---------------------------------------------------------- 元数据  / metadata  / metadata
     def groups(self) -> Dict[str, Any]:
         import jsontool
         return ok(groups=jsontool.groups())

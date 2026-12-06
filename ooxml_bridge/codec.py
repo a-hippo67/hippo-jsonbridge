@@ -1,4 +1,4 @@
-"""格式识别与顶层打开/保存入口。"""
+"""格式识别与顶层打开/保存入口。 / Format detection and top-level open/save entries. / Format detection and top-level open/save entries."""
 from __future__ import annotations
 
 from typing import Optional, Union
@@ -26,7 +26,7 @@ def open_package(src: Union[str, bytes]) -> Package:
 
 
 def open_document(src: Union[str, bytes], fmt: Optional[str] = None):
-    """``src`` 可以是路径或字节。返回对应的语义文档对象。"""
+    """``src`` 可以是路径或字节。返回对应的语义文档对象。 / ``src`` may be a path or bytes. Returns the matching semantic document object. / ``src`` may be a path or bytes. Returns the matching semantic document object."""
     pkg = Package.open(src)
     kind = fmt or detect_format(pkg)
     if kind == "docx":

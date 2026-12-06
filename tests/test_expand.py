@@ -1,4 +1,4 @@
-"""扩充能力回归：三级工具树新节点 + 3D 视频 + PDF/Office/笔记 + Web anim3d。"""
+"""扩充能力回归：三级工具树新节点 + 3D 视频 + PDF/Office/笔记 + Web anim3d。 / Extended-capability regression: new three-level tree nodes + 3D video + PDF/Office/notes + Web anim3d. / Extended-capability regression: new three-level tree nodes + 3D video + PDF/Office/notes + Web anim3d."""
 from __future__ import annotations
 
 import json
@@ -170,7 +170,7 @@ class TestAnim3D(unittest.TestCase):
         scene = anim.sample_scene("math")
         self.assertEqual(scene["kind"], "anim")
         self.assertIn("sprites", scene)
-        self.a.validate_scene(self.scene)  # 3D 与 2D 共存不冲突
+        self.a.validate_scene(self.scene)  # 3D 与 2D 共存不冲突 / 3D and 2D coexist without conflict
 
 
 class TestWebAnim3D(unittest.TestCase):

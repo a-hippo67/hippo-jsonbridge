@@ -1,7 +1,7 @@
-"""语义对象模型的公共基类与小工具。
+"""语义对象模型的公共基类与小工具。  / Common base classes and utilities for the semantic object model.  / Common base classes and utilities for the semantic object model.
 
-模型层不复制 XML，而是**持有元素引用**：改对象 = 改 DOM，回写时只需把脏 part
-重新序列化。这样"对象表示"和"文件表示"永远只有一份真相。
+模型层不复制 XML，而是**持有元素引用**：改对象 = 改 DOM，回写时只需把脏 part  / the model layer does not copy XML; it **holds element references**: editing an object = editing the DOM, and writeback only needs the dirty part  / the model layer does not copy XML; it **holds element references**: editing an object = editing the DOM, and writeback only needs the dirty part
+重新序列化。这样"对象表示"和"文件表示"永远只有一份真相。  / re-serialized. This way "object representation" and "file representation" always have a single source of truth.  / re-serialized. This way "object representation" and "file representation" always have a single source of truth.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from ..ns import nstag, qn
 
 
 class Node:
-    """所有模型对象的基类。"""
+    """所有模型对象的基类。 / Base class of all model objects. / Base class of all model objects."""
 
     kind = "node"
 
@@ -23,8 +23,8 @@ class Node:
         self.parent = parent
         self._part = part if part is not None else getattr(parent, "_part", None)
 
-    # 子类覆盖
-    def to_dict(self) -> Dict[str, Any]:  # pragma: no cover - 抽象
+    # 子类覆盖  / overridden by subclasses  / overridden by subclasses
+    def to_dict(self) -> Dict[str, Any]:  # pragma: no cover - abstract
         raise NotImplementedError
 
     @property
@@ -32,7 +32,7 @@ class Node:
         return self._el
 
     def _touch(self) -> None:
-        """把"这个 part 被改过"沿父链传上去。"""
+        """把"这个 part 被改过"沿父链传上去。 / Propagates "this part was modified" up the parent chain. / Propagates "this part was modified" up the parent chain."""
         node: Optional[Node] = self
         while node is not None:
             part = getattr(node, "_part", None)
@@ -45,7 +45,7 @@ class Node:
         return "<%s %s>" % (type(self).__name__, nstag(self._el.tag))
 
 
-# ---------------------------------------------------------------- XML 小工具
+# ---------------------------------------------------------------- XML 小工具  / XML utilities  / XML utilities
 
 def child(el: etree._Element, tag: str) -> Optional[etree._Element]:
     return el.find(tag)
@@ -78,7 +78,7 @@ def text_of(el: Optional[etree._Element]) -> str:
 
 
 def val_attr(el: Optional[etree._Element], attr: str = "val") -> Optional[str]:
-    """取 ``w:val`` 这类带前缀的属性。"""
+    """取 ``w:val`` 这类带前缀的属性。 / Reads prefixed attributes like ``w:val``. / Reads prefixed attributes like ``w:val``."""
     if el is None:
         return None
     return el.get(qn("w", attr)) or el.get(attr)
@@ -93,7 +93,7 @@ def set_val(el: etree._Element, value: Any, attr_ns: str = "w") -> None:
 
 
 def bool_attr(el: Optional[etree._Element]) -> bool:
-    """OOXML 的开关属性：存在且不等于 false/0/off 即为真。"""
+    """OOXML 的开关属性：存在且不等于 false/0/off 即为真。 / OOXML on/off attribute: true when present and not false/0/off. / OOXML on/off attribute: true when present and not false/0/off."""
     if el is None:
         return False
     v = el.get(qn("w", "val"))
@@ -103,7 +103,7 @@ def bool_attr(el: Optional[etree._Element]) -> bool:
 
 
 def make(tag: str, **attrs: str) -> etree._Element:
-    """快速造元素：``make("w:p")``；属性名里带 ``__`` 表示命名空间前缀。"""
+    """快速造元素：``make("w:p")``；属性名里带 ``__`` 表示命名空间前缀。 / Quick element factory: ``make("w:p")``; ``__`` in an attribute name means a namespace prefix. / Quick element factory: ``make("w:p")``; ``__`` in an attribute name means a namespace prefix."""
     el = etree.Element(tag)
     for key, value in attrs.items():
         if "__" in key:
@@ -115,7 +115,7 @@ def make(tag: str, **attrs: str) -> etree._Element:
 
 
 def indent_like(el: etree._Element) -> None:
-    """给新建的 XML 片段补上缩进，避免生成一整行（不影响语义，但好读）。"""
+    """给新建的 XML 片段补上缩进，避免生成一整行（不影响语义，但好读）。 / Indents freshly built XML fragments so they are not one long line (semantics unchanged, readability better). / Indents freshly built XML fragments so they are not one long line (semantics unchanged, readability better)."""
     try:
         etree.indent(el, space="  ")
     except AttributeError:  # lxml < 4.5

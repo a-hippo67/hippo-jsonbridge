@@ -1,6 +1,6 @@
-"""XML 文档 格式转换器（单一格式模块）。
+"""XML 文档 格式转换器（单一格式模块）。  / XML document format converter (single-format module).  / XML document format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class MarkupHandler(Handler):
-    """xml / svg：原文 + 元素树。"""
+    """xml / svg：原文 + 元素树。 / xml / svg: raw text + element tree. / xml / svg: raw text + element tree."""
 
     kind = "markup"
     lossless = True

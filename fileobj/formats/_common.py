@@ -1,7 +1,7 @@
-"""格式转换器的共享工具函数。
+"""格式转换器的共享工具函数。  / Shared utility functions for format converters.  / Shared utility functions for format converters.
 
-这里只放**通用工具**（文本编码、XML 树对象化、归档条目递归等），
-不放任何具体格式的处理逻辑 —— 每种格式都有自己独立的 .py 文件。
+这里只放**通用工具**（文本编码、XML 树对象化、归档条目递归等），  / only **generic utilities** live here (text encoding, XML-tree objectification, archive-entry recursion, etc.);  / only **generic utilities** live here (text encoding, XML-tree objectification, archive-entry recursion, etc.);
+不放任何具体格式的处理逻辑 —— 每种格式都有自己独立的 .py 文件。  / no format-specific logic — every format has its own standalone .py file.  / no format-specific logic — every format has its own standalone .py file.
 """
 from __future__ import annotations
 
@@ -22,11 +22,11 @@ from ..deps import has_pillow
 from ..probe import sniff
 from ..registry import Handler, Context, register
 
-# ---------------------------------------------------------------- 文本编码
+# ---------------------------------------------------------------- 文本编码  / text encoding  / text encoding
 
 
 def decode_text(raw: bytes) -> Tuple[str, str]:
-    """尽力猜编码。返回 (text, encoding)。GBK 兜底照顾中文环境。"""
+    """尽力猜编码。返回 (text, encoding)。GBK 兜底照顾中文环境。 / Best-effort encoding guess. Returns (text, encoding); GBK fallback for Chinese environments. / Best-effort encoding guess. Returns (text, encoding); GBK fallback for Chinese environments."""
     if raw.startswith(b"\xef\xbb\xbf"):
         return raw[3:].decode("utf-8"), "utf-8-sig"
     if raw.startswith(b"\xff\xfe"):
@@ -48,7 +48,7 @@ def encode_text(text: str, encoding: str) -> bytes:
     return text.encode(encoding)
 
 
-# ---------------------------------------------------------------- reg 转义
+# ---------------------------------------------------------------- reg 转义  / reg escaping  / reg escaping
 
 _REG_ESCAPES = {"\\\\": "\\", '\\"': '"', "\\n": "\n", "\\r": "\r", "\\t": "\t"}
 
@@ -73,7 +73,7 @@ def reg_escape(text: str) -> str:
             .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t"))
 
 
-# ---------------------------------------------------------------- XML 树
+# ---------------------------------------------------------------- XML 树  / XML tree  / XML tree
 
 
 def clark_to_prefixed(clark: str, nsmap: dict) -> str:
@@ -136,7 +136,7 @@ def obj_to_element(obj, root_nsmap=None):
     return el
 
 
-# ---------------------------------------------------------------- 归档条目
+# ---------------------------------------------------------------- 归档条目  / archive entries  / archive entries
 
 
 def load_sub_bytes(data: bytes, name: str, depth_left: int, flat: bool) -> Optional[dict]:
@@ -187,7 +187,7 @@ def walk_boxes(data: bytes) -> List[dict]:
     return boxes
 
 
-# ---------------------------------------------------------------- 透传对象
+# ---------------------------------------------------------------- 透传对象  / passthrough object  / passthrough object
 
 
 def binary_obj(fmt: str, raw: bytes, extra: Optional[dict] = None) -> dict:
@@ -198,7 +198,7 @@ def binary_obj(fmt: str, raw: bytes, extra: Optional[dict] = None) -> dict:
 
 
 def build_markup(obj: dict, path: str) -> None:
-    """markup 家族（html/rtf/mhtml）共用的 build：原文优先，tree 兜底。"""
+    """markup 家族（html/rtf/mhtml）共用的 build：原文优先，tree 兜底。 / Shared build for the markup family (html/rtf/mhtml): raw text first, tree as fallback. / Shared build for the markup family (html/rtf/mhtml): raw text first, tree as fallback."""
     content = obj["content"]
     if content.get("text") is not None:
         data = encode_text(content["text"], content.get("encoding", "utf-8"))
@@ -212,7 +212,7 @@ def build_markup(obj: dict, path: str) -> None:
         fh.write(data)
 
 
-# 透传处理器供降级路径复用（docx-family 缺 ooxml-bridge 时用）
+# 透传处理器供降级路径复用（docx-family 缺 ooxml-bridge 时用）  / passthrough handlers reused by the degradation path (docx family without ooxml-bridge)  / passthrough handlers reused by the degradation path (docx family without ooxml-bridge)
 from .misc import BinaryHandler  # noqa: E402
 
 PILLO = None

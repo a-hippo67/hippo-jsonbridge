@@ -1,15 +1,15 @@
-"""JSON 表示层：语义视图 + 完整包视图。
+"""JSON 表示层：语义视图 + 完整包视图。  / JSON representation layer: semantic view + full-package view.  / JSON representation layer: semantic view + full-package view.
 
-两种 JSON，用途不同，别混：
+两种 JSON，用途不同，别混：  / two JSON flavors with different purposes — do not mix them:  / two JSON flavors with different purposes — do not mix them:
 
-* **语义视图**（默认）—— 给人看、给程序改：段落、表格、单元格、形状。
-  体积小，可读，但不是逐字节可逆。
-* **完整包视图**（``--full``）—— 给机器搬运用：所有 part 的内容 + 关系 + 内容类型，
-  二进制走 base64。``from-json`` 能把它还原成**与原文件逐 part 字节相同**的包。
+* **语义视图**（默认）—— 给人看、给程序改：段落、表格、单元格、形状。  / * **Semantic view** (default) — for humans to read and programs to edit: paragraphs, tables, cells, shapes.  / * **Semantic view** (default) — for humans to read and programs to edit: paragraphs, tables, cells, shapes.
+  体积小，可读，但不是逐字节可逆。  / compact and readable, but not byte-reversible.  / compact and readable, but not byte-reversible.
+* **完整包视图**（``--full``）—— 给机器搬运用：所有 part 的内容 + 关系 + 内容类型，  / * **Full-package view** (``--full``) — for machine transport: every part's content + relationships + content types,  / * **Full-package view** (``--full``) — for machine transport: every part's content + relationships + content types,
+  二进制走 base64。``from-json`` 能把它还原成**与原文件逐 part 字节相同**的包。  / binary as base64. ``from-json`` rebuilds a package **byte-identical per part** to the original file.  / binary as base64. ``from-json`` rebuilds a package **byte-identical per part** to the original file.
 
-副文件模式（``--media``）：二进制 part 不再内联 base64，而是写成
-``<json目录>/media/<part路径>`` 副文件，JSON 里用 ``$media`` 引用
-（jsontool.sidefile 协议）。``from-json`` 按引用读回字节，逐 part 还原。
+副文件模式（``--media``）：二进制 part 不再内联 base64，而是写成  / sidecar mode (``--media``): binary parts are no longer inlined as base64; instead they are written to  / sidecar mode (``--media``): binary parts are no longer inlined as base64; instead they are written to
+``<json目录>/media/<part路径>`` 副文件，JSON 里用 ``$media`` 引用  / ``<json dir>/media/<part path>`` sidecars, referenced from the JSON via ``$media``  / ``<json dir>/media/<part path>`` sidecars, referenced from the JSON via ``$media``
+（jsontool.sidefile 协议）。``from-json`` 按引用读回字节，逐 part 还原。  / (the jsontool.sidefile protocol). ``from-json`` reads bytes back by reference, restoring part by part.  / (the jsontool.sidefile protocol). ``from-json`` reads bytes back by reference, restoring part by part.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ SCHEMA_VERSION = 1
 
 
 def _sidefile_module():
-    """懒加载 jsontool.sidefile（同仓库内可选依赖）。"""
+    """懒加载 jsontool.sidefile（同仓库内可选依赖）。 / Lazily imports jsontool.sidefile (an optional same-repo dependency). / Lazily imports jsontool.sidefile (an optional same-repo dependency)."""
     try:
         from jsontool import sidefile
     except ImportError as exc:
@@ -43,16 +43,16 @@ def semantic_json(doc) -> Dict[str, Any]:
 
 
 def _part_path(name: str) -> str:
-    """part 名（/word/media/img.png）-> 副文件相对路径（word/media/img.png）。"""
+    """part 名（/word/media/img.png）-> 副文件相对路径（word/media/img.png）。 / Part name (/word/media/img.png) -> sidecar relative path (word/media/img.png). / Part name (/word/media/img.png) -> sidecar relative path (word/media/img.png)."""
     return name.lstrip("/").replace("\\", "/")
 
 
 def package_json(pkg: Package, fmt: Optional[str] = None,
                  media_dir: Optional[str] = None) -> Dict[str, Any]:
-    """完整包 JSON。
+    """完整包 JSON。  / Full-package JSON.  / Full-package JSON.
 
-    ``media_dir`` 给定时进入副文件模式：非 XML part 写到该目录（保持 part
-    相对路径结构），JSON 里以 ``{"$media": ..., "kind": "binary"}`` 引用。
+    ``media_dir`` 给定时进入副文件模式：非 XML part 写到该目录（保持 part  / when ``media_dir`` is given, sidecar mode kicks in: non-XML parts are written to that directory (keeping the part  / when ``media_dir`` is given, sidecar mode kicks in: non-XML parts are written to that directory (keeping the part
+    相对路径结构），JSON 里以 ``{"$media": ..., "kind": "binary"}`` 引用。  / relative path structure) and referenced from the JSON as ``{"$media": ..., "kind": "binary"}``.  / relative path structure) and referenced from the JSON as ``{"$media": ..., "kind": "binary"}``.
     """
     parts: List[Dict[str, Any]] = []
     media_root = os.path.abspath(media_dir) if media_dir else None
@@ -82,7 +82,7 @@ def package_json(pkg: Package, fmt: Optional[str] = None,
             with open(path, "wb") as fh:
                 fh.write(blob)
             spec["encoding"] = "media"
-            # 引用相对 JSON 所在目录（media_dir 的上级），如 media/word/media/img.png
+            # 引用相对 JSON 所在目录（media_dir 的上级），如 media/word/media/img.png  / reference relative to the JSON's directory (media_dir's parent), e.g. media/word/media/img.png  / reference relative to the JSON's directory (media_dir's parent), e.g. media/word/media/img.png
             spec["data"] = {
                 "$media": os.path.relpath(path, os.path.dirname(media_root)).replace(os.sep, "/"),
                 "kind": "binary",
@@ -124,13 +124,13 @@ def package_from_json(data: Dict[str, Any]) -> Package:
         encoding = spec.get("encoding", "xml")
         raw = spec.get("data", "")
         if isinstance(raw, dict) and ("$media" in raw or sidefile.is_external(raw)):
-            # 外接文件节点（path/type/data）或老 $media 副文件引用
+            # 外接文件节点（path/type/data）或老 $media 副文件引用  / external file node (path/type/data) or legacy $media sidecar reference  / external file node (path/type/data) or legacy $media sidecar reference
             media = sidefile.load_media(raw)
             blob = media.data
         elif encoding == "base64":
             blob = base64.b64decode(raw)
         elif encoding == "media":
-            # 老字段形态：data 是引用字符串
+            # 老字段形态：data 是引用字符串  / legacy field form: data is a reference string  / legacy field form: data is a reference string
             media = sidefile.load_media({"$media": raw, "kind": "binary"})
             blob = media.data
         else:

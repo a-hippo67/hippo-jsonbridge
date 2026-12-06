@@ -1,6 +1,6 @@
-"""docx Office 文档 格式转换器（单一格式模块）。
+"""docx Office 文档 格式转换器（单一格式模块）。  / docx Office document format converter (single-format module).  / docx Office document format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ class OoxmlHandler(Handler):
     kind = "ooxml-package"
     name = "ooxml"
     extensions = ("docx", "xlsx", "pptx")
-    # 与 image/markup 同一模式：native 原字节优先（无损）；package 是完整包对象，
-    # 编辑 parts 后删掉 native，build 会从对象重建（逐 part 字节级）。
+    # 与 image/markup 同一模式：native 原字节优先（无损）；package 是完整包对象，  / same pattern as image/markup: native raw bytes win (lossless); package is the full package object,  / same pattern as image/markup: native raw bytes win (lossless); package is the full package object,
+    # 编辑 parts 后删掉 native，build 会从对象重建（逐 part 字节级）。  / after editing parts, delete native and build rebuilds from the object (byte-level per part).  / after editing parts, delete native and build rebuilds from the object (byte-level per part).
     lossless = "content"
     description = "Open XML 文档：native 原字节 + 完整包对象（ooxml-bridge）"
 

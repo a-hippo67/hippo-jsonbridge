@@ -1,17 +1,17 @@
-"""jsontool 命令行入口。
+"""jsontool 命令行入口。  / jsontool command-line entry.
 
-    python -m jsontool groups                          # 列出命名空间
-    python -m jsontool to-json a.docx -o a.json        # 文件 -> JSON
-    python -m jsontool tran a.json -o b.docx           # JSON -> 文件
-    python -m jsontool roundtrip a.wav                 # 往返自证
-    python -m jsontool word to-json a.docx             # 带命名空间限定
-    python -m jsontool anim-sample math -o s.json      # 导出示例动画场景
-    python -m jsontool anim s.json -o demo.html        # 动画 -> 自包含 HTML（带朗读声）
-    python -m jsontool anim s.json --gif preview.gif   # 动画 -> GIF 预览
-    python -m jsontool anim s.json --mp4 demo.mp4 --fps 24   # 动画 -> MP4（含旁白音轨）
-    python -m jsontool tts "你好" -o hello.wav          # 文字朗读存 WAV
-    python -m jsontool gui                             # 图形界面（PySide6 网页门户，缺省回退 Tkinter）
-    python -m jsontool gui-tk                          # 强制启动老 Tkinter 界面（零依赖）
+    python -m jsontool groups# 列出命名空间 / list namespaces
+    python -m jsontool to-json a.docx -o a.json# 文件 -> JSON / file -> JSON
+    python -m jsontool tran a.json -o b.docx# JSON -> 文件 / JSON -> file
+    python -m jsontool roundtrip a.wav# 往返自证 / self-verifying roundtrip
+    python -m jsontool word to-json a.docx# 带命名空间限定 / namespace-qualified
+    python -m jsontool anim-sample math -o s.json# 导出示例动画场景 / export a sample animation scene
+    python -m jsontool anim s.json -o demo.html# 动画 -> 自包含 HTML（带朗读声） / animation -> self-contained HTML (with speech)
+    python -m jsontool anim s.json --gif preview.gif# 动画 -> GIF 预览 / animation -> GIF preview
+    python -m jsontool anim s.json --mp4 demo.mp4 --fps 24# 动画 -> MP4（含旁白音轨） / animation -> MP4 (with narration track)
+    python -m jsontool tts "你好" -o hello.wav# 文字朗读存 WAV / synthesize text to WAV
+    python -m jsontool gui# 图形界面（PySide6 网页门户，缺省回退 Tkinter） / GUI (PySide6 web portal; falls back to Tkinter)
+    python -m jsontool gui-tk# 强制启动老 Tkinter 界面（零依赖） / force the legacy Tkinter GUI (zero deps)
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def _out(text: str = "") -> None:
 
 
 def _load_json_file(path: str) -> dict:
-    """读 JSON（.json.gz 自动按 gzip 解）。"""
+    """读 JSON（.json.gz 自动按 gzip 解）。 / Read JSON (.json.gz auto-decompressed via gzip)."""
     if path.endswith(".gz"):
         import gzip
         with gzip.open(path, "rt", encoding="utf-8") as fh:
@@ -75,7 +75,7 @@ def cmd_to_json(args) -> int:
         fmt = obj["format"]
         lossless = obj.get("lossless")
         with opener(out, "wt", encoding="utf-8", newline="\n") as fh:
-            json.dump(obj, fh, ensure_ascii=False, indent=args.indent)  # 流式，不整块转字符串
+            json.dump(obj, fh, ensure_ascii=False, indent=args.indent)  # 流式，不整块转字符串 / streamed; never converts whole blocks to strings
             fh.write("\n")
         del obj
         _gc.collect()
@@ -111,7 +111,7 @@ def cmd_tran(args) -> int:
     else:
         ext = os.path.splitext(args.output)[1].lstrip(".").lower()
         ns = _ns_for_ext(ext)
-    # 副文件基准目录 = 输入 JSON 所在目录；网络媒体默认允许
+    # 副文件基准目录 = 输入 JSON 所在目录；网络媒体默认允许  / sidecar base dir = folder of the input JSON; network media allowed by default
     sidefile.set_base_dir(os.path.dirname(os.path.abspath(args.input)))
     sidefile.set_allow_net(not getattr(args, "no_net", False))
     flow = ns.tran(obj, args.output)
@@ -174,7 +174,7 @@ def cmd_roundtrip(args) -> int:
 
 
 def cmd_gui(_args) -> int:
-    """默认图形界面：优先 PySide6 网页门户，依赖缺失时回退 Tkinter。"""
+    """默认图形界面：优先 PySide6 网页门户，依赖缺失时回退 Tkinter。 / Default GUI: PySide6 portal first, Tkinter fallback when deps are missing."""
     try:
         from qtgui.app import main
     except Exception as exc:  # PySide6 / QtWebEngine 不可用
@@ -186,7 +186,7 @@ def cmd_gui(_args) -> int:
 
 
 def cmd_gui_tk(_args) -> int:
-    """强制启动零依赖的 Tkinter 界面（旧入口）。"""
+    """强制启动零依赖的 Tkinter 界面（旧入口）。 / Force the zero-dependency Tkinter UI (legacy entry)."""
     from .gui import main
     main()
     return 0
@@ -315,14 +315,14 @@ def cmd_qt(_args) -> int:
 
 
 def cmd_web(args) -> int:
-    """启动本地 Web 工作台（CLI/GUI/Web 共用 web.service）。"""
+    """启动本地 Web 工作台（CLI/GUI/Web 共用 web.service）。 / Start the local web workbench (CLI/GUI/Web share web.service)."""
     from web.server import serve
     serve(args.host, args.port, args.root)
     return 0
 
 
 def cmd_doc(args) -> int:
-    """从 CLI 操作共享工作区的对象（与 Web/GUI 互通）。"""
+    """从 CLI 操作共享工作区的对象（与 Web/GUI 互通）。 / Operate shared-workspace objects from the CLI (interops with Web/GUI)."""
     from web.service import Service
     s = Service(args.root)
     act = args.action

@@ -1,11 +1,11 @@
-"""命令行：ooxml-bridge。
+"""命令行：ooxml-bridge。  / Command line: ooxml-bridge.  / Command line: ooxml-bridge.
 
-    ooxml-bridge to-json a.docx -o a.json          # 语义对象（给人看）
-    ooxml-bridge to-json a.docx -o a.full.json --full  # 完整包（无损往返用）
-    ooxml-bridge to-json a.docx -o a.slim.json --full --media   # 二进制 part 走 media/ 副文件
-    ooxml-bridge to-json a.docx -o a.json.gz --full --gzip      # gzip 压缩输出
+    ooxml-bridge to-json a.docx -o a.json          # 语义对象（给人看）  / semantic object (human-readable)  / semantic object (human-readable)
+    ooxml-bridge to-json a.docx -o a.full.json --full  # 完整包（无损往返用）  / full package (for lossless roundtrip)  / full package (for lossless roundtrip)
+    ooxml-bridge to-json a.docx -o a.slim.json --full --media   # 二进制 part 走 media/ 副文件  / binary parts go to media/ sidecars  / binary parts go to media/ sidecars
+    ooxml-bridge to-json a.docx -o a.json.gz --full --gzip      # gzip 压缩输出  / gzip-compressed output  / gzip-compressed output
     ooxml-bridge from-json a.full.json -o b.docx
-    ooxml-bridge from-json a.slim.json             # 副文件媒体按 JSON 所在目录解析
+    ooxml-bridge from-json a.slim.json             # 副文件媒体按 JSON 所在目录解析  / sidecar media resolved relative to the JSON's directory  / sidecar media resolved relative to the JSON's directory
     ooxml-bridge inspect a.xlsx
     ooxml-bridge verify a.pptx
     ooxml-bridge parts a.docx
@@ -30,7 +30,7 @@ from .opc import CONTENT_TYPES_PART, Package
 def _out(text: str = "") -> None:
     try:
         sys.stdout.write(text + "\n")
-    except UnicodeEncodeError:  # 老控制台兜底
+    except UnicodeEncodeError:  # 老控制台兜底 / fallback for legacy consoles
         sys.stdout.write(text.encode("gbk", "replace").decode("gbk") + "\n")
 
 
@@ -51,7 +51,7 @@ def _kind_label(fmt: str) -> str:
     return {"docx": "Word 文档", "xlsx": "Excel 工作簿", "pptx": "PowerPoint 演示"}.get(fmt, fmt)
 
 
-# ------------------------------------------------------------------ 命令
+# ------------------------------------------------------------------ 命令  / commands  / commands
 
 def cmd_to_json(args) -> int:
     doc = open_document(args.input)
@@ -81,7 +81,7 @@ def cmd_to_json(args) -> int:
             opener = lambda p: gzip.open(p, "wt", encoding="utf-8", newline="\n")
         else:
             opener = lambda p: open(p, "w", encoding="utf-8", newline="\n")
-        # 流式写出，不整块转字符串（低内存友好）
+        # 流式写出，不整块转字符串（低内存友好）  / stream out; never converts whole blocks to strings (low-memory friendly)  / stream out; never converts whole blocks to strings (low-memory friendly)
         with opener(out) as fh:
             json.dump(data, fh, ensure_ascii=False, indent=args.indent)
             fh.write("\n")
@@ -100,7 +100,7 @@ def cmd_to_json(args) -> int:
 
 
 def cmd_from_json(args) -> int:
-    from jsontool import sidefile  # 同仓库依赖；缺了在 jsonio 里会给出友好报错
+    from jsontool import sidefile  # 同仓库依赖；缺了在 jsonio 里会给出友好报错 / same-repo dependency; jsonio reports a friendly error if missing
     data = jsonio.load(args.input)
     out = args.output
     if not out:
@@ -114,7 +114,7 @@ def cmd_from_json(args) -> int:
         if base.endswith(".json"):
             base = base[:-5]
         out = base + "." + fmt
-    # 副文件媒体：相对路径相对 JSON 所在目录解析；媒体在包构造时加载
+    # 副文件媒体：相对路径相对 JSON 所在目录解析；媒体在包构造时加载  / sidecar media: relative paths resolved against the JSON's directory; media loaded at package build time  / sidecar media: relative paths resolved against the JSON's directory; media loaded at package build time
     with sidefile.base_dir_context(os.path.dirname(os.path.abspath(args.input))):
         sidefile.set_allow_net(not getattr(args, "no_net", False))
         try:
@@ -257,7 +257,7 @@ def cmd_new(args) -> int:
     return 0
 
 
-# ------------------------------------------------------------------ 入口
+# ------------------------------------------------------------------ 入口  / entry  / entry
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -326,7 +326,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     except FileNotFoundError as exc:
         _out("文件不存在：%s" % exc.filename)
         return 2
-    except Exception as exc:  # 不给用户抛 traceback，除非要看细节
+    except Exception as exc:  # 不给用户抛 traceback，除非要看细节 / no traceback for users unless they ask for details
         if os.environ.get("OOXML_BRIDGE_DEBUG"):
             raise
         _out("失败：%s: %s" % (type(exc).__name__, exc))

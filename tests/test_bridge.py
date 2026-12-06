@@ -1,13 +1,13 @@
-"""ooxml-bridge 回归测试。
+"""ooxml-bridge 回归测试。  / ooxml-bridge regression tests.
 
-跑法（工程根目录）：
+跑法（工程根目录）：  / How to run (from the project root):
     python tests/test_bridge.py
-或
+或  / or
     python -m unittest discover -s tests -v
 
-原则：每条断言都对着**真实文件**说事。往返保真靠 sha256 逐部件比对，
-编辑结果靠 python-docx / openpyxl / python-pptx 读回来验证 —— 不拿自家代码
-给自己的输出打分。
+原则：每条断言都对着**真实文件**说事。往返保真靠 sha256 逐部件比对，  / principle: every assertion speaks against **real files**. Roundtrip fidelity via per-part sha256 comparison,
+编辑结果靠 python-docx / openpyxl / python-pptx 读回来验证 —— 不拿自家代码  / edit results verified by reading back with python-docx / openpyxl / python-pptx — our own code
+给自己的输出打分。  / never grades its own output.
 """
 from __future__ import annotations
 
@@ -71,11 +71,11 @@ class TempDirCase(unittest.TestCase):
         return code, buf.getvalue()
 
 
-# ---------------------------------------------------------------- OPC 包层
+# ---------------------------------------------------------------- OPC 包层  / OPC package layer
 
 class TestPackage(TempDirCase):
     def test_every_part_survives_reserialization(self):
-        """打开->装回，所有部件字节不变（含图片、缩略图、未知 part）。"""
+        """打开->装回，所有部件字节不变（含图片、缩略图、未知 part）。 / Open -> pack back; every part's bytes unchanged (images, thumbnails, unknown parts included)."""
         for ext in ("docx", "xlsx", "pptx"):
             with self.subTest(ext=ext):
                 src = os.path.join(SAMPLES, "sample." + ext)
@@ -93,12 +93,12 @@ class TestPackage(TempDirCase):
                 self.assertEqual(pkg.verify(), [])
 
     def test_saving_twice_is_deterministic(self):
-        """固定 zip 时间戳的意义：同一包两次序列化完全一致。"""
+        """固定 zip 时间戳的意义：同一包两次序列化完全一致。 / Why the fixed zip timestamp matters: two serializations of the same package are identical."""
         pkg = Package.open(os.path.join(SAMPLES, "sample.xlsx"))
         self.assertEqual(sha(pkg.to_zip_bytes()), sha(pkg.to_zip_bytes()))
 
     def test_unknown_part_is_carried_through(self):
-        """包里塞一个未声明的自定义二进制，往返后必须原样还在。"""
+        """包里塞一个未声明的自定义二进制，往返后必须原样还在。 / Stuff an undeclared custom binary into the package; it must survive the roundtrip verbatim."""
         src = os.path.join(SAMPLES, "sample.docx")
         patched = self.path("with-extra.docx")
         payload = b"\x00\x01custom-binary\xff" * 100
@@ -140,7 +140,7 @@ class TestPackage(TempDirCase):
         self.assertIn("/xl/worksheets/sheet9.xml", ct)
 
 
-# ---------------------------------------------------------------- Word 模型
+# ---------------------------------------------------------------- Word 模型  / Word model
 
 class TestWord(TempDirCase):
     def test_read_structure(self):
@@ -177,29 +177,29 @@ class TestWord(TempDirCase):
         self.assertEqual(back.paragraphs[1].text, "整段替换")
 
     def test_rpr_child_order_when_editing_in_any_order(self):
-        """回归：编辑 API 任意顺序设字体属性，rPr 仍符合 CT_RPr 顺序。
+        """回归：编辑 API 任意顺序设字体属性，rPr 仍符合 CT_RPr 顺序。  / Regression: font properties set in any order still yield a CT_RPr-ordered rPr.
 
-        CT_RPr 是 xsd:sequence，rFonts 必须在 sz 前。旧实现把元素追加到末尾，
-        若先设 size 再设 font_name 会得到 [sz, rFonts] —— 与 pptx 的 a:rPr
-        顺序坑同源，Word 打开会提示损坏可修复。
+        CT_RPr 是 xsd:sequence，rFonts 必须在 sz 前。旧实现把元素追加到末尾，  / CT_RPr is an xsd:sequence; rFonts must precede sz. The old implementation appended elements at the end:
+        若先设 size 再设 font_name 会得到 [sz, rFonts] —— 与 pptx 的 a:rPr  / setting size then font_name produced [sz, rFonts] — the same trap as pptx's a:rPr
+        顺序坑同源，Word 打开会提示损坏可修复。  / ordering, and Word would flag the file as corrupt-but-repairable.
         """
         from lxml import etree
         from ooxml_bridge.ns import qn
         doc = Word.open(os.path.join(SAMPLES, "sample.docx"))
         run = doc.paragraphs[1].runs[0]
-        # 故意逆序设置：先 size 后 font（外加 bold/italic 混插）
+        # 故意逆序设置：先 size 后 font（外加 bold/italic 混插）  / deliberately out of order: size before font (plus bold/italic interleaved)
         run.font_size_pt = 24.0
         run.bold = True
         run.font_name = "Microsoft YaHei"
         run.italic = True
         rpr = run._el.find(qn("w", "rPr"))
         kids = [etree.QName(c).localname for c in rpr]
-        # rFonts(1) 必须在 b(2)/i(4)/sz(23) 之前
+        # rFonts(1) 必须在 b(2)/i(4)/sz(23) 之前  / rFonts(1) must precede b(2)/i(4)/sz(23)
         for later in ("b", "i", "sz"):
             if later in kids:
                 self.assertLess(kids.index("rFonts"), kids.index(later),
                                 "rFonts 必须在 %s 之前: %s" % (later, kids))
-        # 存盘再用 python-docx 读回，确认字体没丢
+        # 存盘再用 python-docx 读回，确认字体没丢  / save, read back with python-docx, confirm the font survived
         out = self.path("rpr-order.docx")
         doc.save(out)
         from docx import Document
@@ -241,7 +241,7 @@ class TestWord(TempDirCase):
         self.assertEqual(Package.open(out).verify(), [])
 
 
-# ---------------------------------------------------------------- Sheet 模型
+# ---------------------------------------------------------------- Sheet 模型  / Sheet model
 
 class TestSheet(TempDirCase):
     def test_read_cells(self):
@@ -302,10 +302,10 @@ class TestSheet(TempDirCase):
         s = Sheet.open(src)
         value = s.sheets[0]["A1"]
         self.assertEqual(value, "2026-11-25 09:30:00")
-        self.assertEqual(s.sheets[0]["A2"], 45678)  # 没日期格式就还是数字
+        self.assertEqual(s.sheets[0]["A2"], 45678)  # 没日期格式就还是数字 / still a number without a date format
 
     def test_read_does_not_create_parts(self):
-        """只读操作不能偷偷生成 sharedStrings 部件。"""
+        """只读操作不能偷偷生成 sharedStrings 部件。 / Read-only operations must not sneakily generate a sharedStrings part."""
         pkg = Package.open(os.path.join(SAMPLES, "sample.xlsx"))
         before = set(pkg.parts)
         doc = Sheet(pkg)
@@ -314,7 +314,7 @@ class TestSheet(TempDirCase):
         self.assertEqual([p.name for p in pkg.iter_parts() if p.dirty], [])
 
 
-# ---------------------------------------------------------------- Slide 模型
+# ---------------------------------------------------------------- Slide 模型  / Slide model
 
 class TestSlide(TempDirCase):
     def test_read_structure(self):
@@ -369,14 +369,14 @@ class TestSlide(TempDirCase):
         out = self.path("keep.pptx")
         prs.save(out)
         before, after = part_hashes(src), part_hashes(out)
-        # 母版/版式/主题一律不该被动
+        # 母版/版式/主题一律不该被动  / masters/layouts/themes must never be touched
         for name in before:
             if name.startswith(("ppt/slideMasters/", "ppt/slideLayouts/", "ppt/theme/")):
                 self.assertEqual(before[name], after[name], name)
         self.assertNotEqual(before["ppt/slides/slide1.xml"], after["ppt/slides/slide1.xml"])
 
 
-# ---------------------------------------------------------------- JSON 通道
+# ---------------------------------------------------------------- JSON 通道  / JSON channel
 
 class TestJson(TempDirCase):
     def test_semantic_json_shape(self):
@@ -428,7 +428,7 @@ class TestJson(TempDirCase):
         self.assertEqual(Package.open(out).verify(), [])
 
     def test_semantic_pptx_generation_with_rich_shapes(self):
-        """语义 pptx 现在可生成：内置骨架 + 图片/公式/表格，且包自检通过。"""
+        """语义 pptx 现在可生成：内置骨架 + 图片/公式/表格，且包自检通过。 / Semantic pptx is now generatable: builtin skeleton + images/formulas/tables, and the package self-check passes."""
         import base64
         png = base64.b64decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==")
@@ -441,20 +441,20 @@ class TestJson(TempDirCase):
         pkg = jsonio.package_from_any_json(data)
         self.assertEqual(pkg.verify(), [])
         names = list(pkg.parts.keys())
-        self.assertTrue(any(n.startswith("/ppt/media/") for n in names), names)  # 图片部件
+        self.assertTrue(any(n.startswith("/ppt/media/") for n in names), names)  # 图片部件 / image parts
         pres = pkg.part("/ppt/presentation.xml")
         slide_rt = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide"
         self.assertEqual(len(pres.rels.by_type(slide_rt)), 1)
 
     def test_semantic_pptx_is_office_valid(self):
-        """回归：PowerPoint 报"发现问题可修复"的两类 schema 违规不得复发。
+        """回归：PowerPoint 报"发现问题可修复"的两类 schema 违规不得复发。  / Regression: the two schema violations that made PowerPoint report "a problem was found, repairable" must not return.
 
-        1) a:rPr/a:defRPr/a:endParaRPr 子元素顺序：CT_TextCharacterProperties
-           是 xsd:sequence，solidFill(fill) 必须在 latin/ea 之前。
-        2) theme1.xml：fontScheme 的 majorFont/minorFont 必须含 latin+ea+cs；
-           fmtScheme 的 fillStyleLst/lnStyleLst/effectStyleLst/bgFillStyleLst
-           每个至少 3 个子元素（ISO 29500 CT_FormatScheme）。
-        这两点 python-pptx 宽松不报，但 PowerPoint 会判损坏，故单独守护。
+        1) a:rPr/a:defRPr/a:endParaRPr 子元素顺序：CT_TextCharacterProperties  / 1) a:rPr/a:defRPr/a:endParaRPr child order: CT_TextCharacterProperties
+           是 xsd:sequence，solidFill(fill) 必须在 latin/ea 之前。  / is an xsd:sequence; solidFill(fill) must precede latin/ea.
+        2) theme1.xml：fontScheme 的 majorFont/minorFont 必须含 latin+ea+cs；  / 2) theme1.xml: fontScheme's majorFont/minorFont must contain latin+ea+cs;
+           fmtScheme 的 fillStyleLst/lnStyleLst/effectStyleLst/bgFillStyleLst  / fmtScheme's fillStyleLst/lnStyleLst/effectStyleLst/bgFillStyleLst
+           每个至少 3 个子元素（ISO 29500 CT_FormatScheme）。  / each need at least 3 child elements (ISO 29500 CT_FormatScheme).
+        这两点 python-pptx 宽松不报，但 PowerPoint 会判损坏，故单独守护。  / python-pptx tolerates both silently, but PowerPoint judges the file corrupt — hence this dedicated guard.
         """
         from lxml import etree
         ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
@@ -470,7 +470,7 @@ class TestJson(TempDirCase):
         pkg.save(out)
 
         with zipfile.ZipFile(out) as zf:
-            # --- 1) rPr 子元素顺序 ---
+            # --- 1) rPr 子元素顺序 ---  / 1) rPr child order
             rpr_count = 0
             for name in zf.namelist():
                 if not (name.startswith("ppt/slides/slide") and name.endswith(".xml")):
@@ -490,7 +490,7 @@ class TestJson(TempDirCase):
                                         % (tag, font_tag, kids))
             self.assertGreater(rpr_count, 0, "测试数据应产生带 solidFill 的 rPr")
 
-            # --- 2) theme 完整性 ---
+            # --- 2) theme 完整性 ---  / 2) theme completeness
             theme = etree.fromstring(zf.read("ppt/theme/theme1.xml"))
             for fs in ("majorFont", "minorFont"):
                 node = theme.find(".//a:" + fs, ns)
@@ -503,10 +503,10 @@ class TestJson(TempDirCase):
                 self.assertGreaterEqual(len(node), 3, "%s 至少需要 3 项" % lst)
 
 
-# ---------------------------------------------------------------- 副文件媒体
+# ---------------------------------------------------------------- 副文件媒体  / sidecar media
 
 class TestMediaSidefile(TempDirCase):
-    """--media 副文件模式：JSON 主体瘦身、二进制 part 走硬盘，往返仍字节级一致。"""
+    """--media 副文件模式：JSON 主体瘦身、二进制 part 走硬盘，往返仍字节级一致。 / --media sidecar mode: slimmer JSON body, binary parts on disk; roundtrip still byte-identical."""
 
     def test_media_sidecar_roundtrip(self):
         from jsontool import sidefile
@@ -527,7 +527,7 @@ class TestMediaSidefile(TempDirCase):
             self.assertTrue(os.path.isfile(ref), "副文件应落盘: " + ref)
             self.assertEqual(hashlib.sha256(open(ref, "rb").read()).hexdigest(), p["sha256"])
 
-        # 反向：base_dir = JSON 所在目录，逐 part 字节还原
+        # 反向：base_dir = JSON 所在目录，逐 part 字节还原  / reverse: base_dir = the JSON's directory; bytes restored part by part
         with sidefile.base_dir_context(json_dir):
             rebuilt = jsonio.package_from_any_json(data)
         out = self.path("back.docx")
@@ -537,7 +537,7 @@ class TestMediaSidefile(TempDirCase):
     def test_cli_media_and_gzip_roundtrip(self):
         src = os.path.join(SAMPLES, "sample.docx")
 
-        # --media：副文件落盘 + 引用还原
+        # --media：副文件落盘 + 引用还原  / --media: sidecars written to disk + references restored
         json_path = self.path("slim.json")
         code, out = self._run(["to-json", src, "-o", json_path, "--full", "--media"])
         self.assertEqual(code, 0)
@@ -549,7 +549,7 @@ class TestMediaSidefile(TempDirCase):
         self.assertEqual(code, 0)
         self.assertEqual(part_hashes(src), part_hashes(back))
 
-        # --gzip：.json.gz 输出 + from-json 直接吃 gz
+        # --gzip：.json.gz 输出 + from-json 直接吃 gz  / --gzip: .json.gz output + from-json consumes gz directly
         gz_path = self.path("doc.full.json.gz")
         code, _ = self._run(["to-json", src, "-o", gz_path, "--full", "--gzip"])
         self.assertEqual(code, 0)
@@ -563,8 +563,8 @@ class TestMediaSidefile(TempDirCase):
         self.assertEqual(part_hashes(src), part_hashes(back2))
 
     def test_package_json_accepts_dug_media_parts(self):
-        """互操作：jsontool to-json --media 把完整包 part 的 base64 挖成
-        $media 后，ooxml_bridge.package_from_json 仍能还原（回归上轮挖洞）。"""
+        """互操作：jsontool to-json --media 把完整包 part 的 base64 挖成  / Interop: after jsontool to-json --media digs the full package's part base64 into
+        $media 后，ooxml_bridge.package_from_json 仍能还原（回归上轮挖洞）。 / / $media, ooxml_bridge.package_from_json still restores it (regression for the previous dig)."""
         from jsontool import sidefile
         src = os.path.join(SAMPLES, "sample.docx")
         pkg = Package.open(src)

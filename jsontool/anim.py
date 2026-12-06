@@ -1,14 +1,14 @@
-"""anim —— 百科/课堂风格的动画场景描述（JSON 语义层）。
+"""anim —— 百科/课堂风格的动画场景描述（JSON 语义层）。  / anim — encyclopedia/classroom-style animation scene description (JSON semantic layer).
 
-定位：像 SVG 之于位图、jsontool 语义 JSON 之于 Office 文档，
-anim 是**动画的语义描述**：矢量图元（circle/rect/path/text/image/polygon）
-+ Scratch 式时间轴动作（goto/move/rotate/scale/fade/say/highlight…）
-+ 旁白与音效轨。一份 JSON，两种成品：
+定位：像 SVG 之于位图、jsontool 语义 JSON 之于 Office 文档，  / Positioning: like SVG to bitmaps, anim is the semantic description of animation:
+anim 是**动画的语义描述**：矢量图元（circle/rect/path/text/image/polygon）  / vector primitives (circle/rect/path/text/image/polygon)
++ Scratch 式时间轴动作（goto/move/rotate/scale/fade/say/highlight…）  / + Scratch-style timeline actions (goto/move/rotate/scale/fade/say/highlight...)
++ 旁白与音效轨。一份 JSON，两种成品：  / + narration & sound track. One JSON, two deliverables:
 
-* ``anim_to_html`` —— 自包含 HTML，浏览器里放：SVG 舞台 + JS 时间轴 + 朗读声音
-* ``render_gif``   —— PIL 逐帧渲染成 GIF（无声预览）
+* ``anim_to_html`` —— 自包含 HTML，浏览器里放：SVG 舞台 + JS 时间轴 + 朗读声音  / anim_to_html — self-contained HTML: SVG stage + JS timeline + speech in browser
+* ``render_gif``   —— PIL 逐帧渲染成 GIF（无声预览）  / render_gif — PIL per-frame GIF (silent preview)
 
-场景结构::
+场景结构::  / Scene structure::
 
     {
       "kind": "anim", "version": 1,
@@ -23,17 +23,15 @@ anim 是**动画的语义描述**：矢量图元（circle/rect/path/text/image/p
         {"id": "i", "type": "image", "asset": "apple", "x": ..., "y": ..., "w": 64, "h": 64}
       ],
       "timeline": [
-        {"at": 0.0, "do": "say", "target": "t", "text": "同学们好！"},
+        {"at": 0.0, "do": "say", "target": "t", "text": "同学们好！"},  # "Hello, class!" (demo line)  # "Hello, class!" (demo line)
         {"at": 1.0, "do": "move", "target": "a", "to": [400, 300], "dur": 1.2, "ease": "inout"},
         {"at": 2.5, "do": "highlight", "target": "a", "dur": 0.8},
-        {"at": 3.0, "do": "tts", "text": "一个苹果加两个苹果是三个。"}
+        {"at": 3.0, "do": "tts", "text": "一个苹果加两个苹果是三个。"}  # "One apple plus two apples is three." (demo line)  # "One apple plus two apples is three." (demo line)
       ]
     }
 
-时间轴动作：say（气泡+朗读）/ tts（纯朗读）/ goto / move / rotate / scale /
-fade / show / hide / highlight（描边脉冲）/ shake（抖动，amp 振幅 px、freq 频率
-Hz，如 {"at":1,"do":"shake","target":"a","dur":1,"amp":10,"freq":10}）/
-bg（换背景）/ sound（asset 音效或 beep）。
+时间轴动作：say（气泡+朗读）/ tts（纯朗读）/ goto / move / rotate / scale / fade / show / hide / highlight（描边脉冲）/ shake（抖动，amp 振幅 px、freq 频率 Hz，如 {"at":1,"do":"shake","target":"a","dur":1,"amp":10,"freq":10}）/ bg（换背景）/ sound（asset 音效或 beep）。
+Timeline actions: say (bubble+speech) / tts (speech only) / goto / move / rotate / scale / fade / show / hide / highlight (outline pulse) / shake (amp px, freq Hz, e.g. {"at":1,"do":"shake","target":"a","dur":1,"amp":10,"freq":10}) / bg (change background) / sound (asset or beep).
 """
 from __future__ import annotations
 
@@ -54,10 +52,10 @@ EASES = ("linear", "in", "out", "inout")
 _HEX = re.compile(r"^#[0-9a-fA-F]{3,8}$")
 
 
-# ---------------------------------------------------------------- 校验
+# ---------------------------------------------------------------- 校验  / validation
 
 def validate_scene(scene: Dict[str, Any]) -> None:
-    """结构校验。错误信息带字段路径，能直接对着改 JSON。"""
+    """结构校验。错误信息带字段路径，能直接对着改 JSON。 / Structural validation. Errors carry field paths, directly actionable on the JSON."""
     if not isinstance(scene, dict):
         raise ValueError("场景必须是 JSON 对象")
     if scene.get("kind") != "anim":
@@ -114,14 +112,14 @@ def validate_scene(scene: Dict[str, Any]) -> None:
             raise ValueError("at 必须是 >=0 的数字")
         key = (a["do"], tgt, a.get("text"), at)
         if key in seen:
-            pass  # 完全重复的动作放行，只是没意义
+            pass  # 完全重复的动作放行，只是没意义 / identical repeat action passes, just pointless
         seen.add(key)
     for name, a in (scene.get("assets") or {}).items():
         if not isinstance(a, dict) or not (a.get("$media") or a.get("data") or a.get("url")):
             raise ValueError('assets[%r] 需要外接节点或 data/url（external 协议）' % name)
 
 
-# ---------------------------------------------------------------- 取值与轨道
+# ---------------------------------------------------------------- 取值与轨道  / state & tracks
 
 def _ease(name: str, u: float) -> float:
     if name == "in":
@@ -134,7 +132,7 @@ def _ease(name: str, u: float) -> float:
 
 
 def _est_speech(text: str) -> float:
-    """没生成音频时的朗读时长估算：中文按字、英文按词。"""
+    """没生成音频时的朗读时长估算：中文按字、英文按词。 / Speech duration estimate without generated audio: CJK per char, English per word."""
     zh = len(re.findall(r"[\u4e00-\u9fff，。！？、：；（）]", text))
     other = max(0, len(text) - zh)
     return round(0.6 + zh * 0.18 + other * 0.055, 3)
@@ -143,19 +141,19 @@ def _est_speech(text: str) -> float:
 def build_tracks(scene: Dict[str, Any],
                  speech_durs: Optional[Dict[str, float]] = None
                  ) -> Tuple[Dict[str, Dict[str, List[Tuple]]], List[Dict[str, Any]], float]:
-    """把 timeline 展开成逐属性关键段，供渲染共用。
+    """把 timeline 展开成逐属性关键段，供渲染共用。  / Expand the timeline into per-property segments, shared by both renderers.
 
-    返回 (tracks, bubbles, duration)：
-    * tracks[sid]["x"] = [(t0, t1, v0, v1, ease), ...]，其他属性 rot/scale/op/vis 同构
-    * bubbles = [{"t0","t1","text","sid"}]  朗读气泡窗口
-    * duration = 场景总时长（秒）
+    返回 (tracks, bubbles, duration)：  / Returns (tracks, bubbles, duration):
+    * tracks[sid]["x"] = [(t0, t1, v0, v1, ease), ...]，其他属性 rot/scale/op/vis 同构  / tracks[sid]["x"] = [(t0, t1, v0, v1, ease), ...]; rot/scale/op/vis share the shape
+    * bubbles = [{"t0","t1","text","sid"}]  朗读气泡窗口  / bubbles = [{"t0","t1","text","sid"}] — narration bubble windows
+    * duration = 场景总时长（秒）  / duration = total scene duration (seconds)
     """
     speech_durs = speech_durs or {}
     stage = scene.get("stage") or {}
     tracks: Dict[str, Dict[str, List[Tuple]]] = {}
     bubbles: List[Dict[str, Any]] = []
     end = 0.0
-    cur = {}  # sid -> 当前属性值（跟随时间走）
+    cur = {}  # sid -> 当前属性值（跟随时间走） / sid -> current property values (tracked over time)
 
     def st(sid: str) -> Dict[str, Any]:
         return cur.setdefault(sid, {"rot": 0.0, "scale": 1.0, "op": 1.0, "vis": 1.0})
@@ -236,8 +234,8 @@ def build_tracks(scene: Dict[str, Any],
             continue
         if do in ("highlight", "shake"):
             t1 = at + dur
-            # 特效段单独记录，不改变基线状态。统一存 (do, t0, t1, amp, freq)——
-            # freq 仅 shake 用（Hz），amp 为振幅 px。顺序即 JS 端解构顺序，勿改。
+            # 特效段单独记录，不改变基线状态。统一存 (do, t0, t1, amp, freq)——  / fx segments recorded separately, not changing baseline state. Stored as (do, t0, t1, amp, freq) —
+            # freq 仅 shake 用（Hz），amp 为振幅 px。顺序即 JS 端解构顺序，勿改。  / freq only used by shake (Hz), amp is amplitude px. Order = JS destructure order, do not change.
             tracks.setdefault(sid or "", {}).setdefault("fx", []).append(
                 (do, at, t1, float(a.get("amp", 6.0)), float(a.get("freq", 7.0))))
             end = max(end, t1)
@@ -251,7 +249,7 @@ def _base(scene: Dict[str, Any], sid: str, key: str) -> float:
             if sp.get(key) is not None:
                 return float(sp[key])
             if sp.get("type") == "polygon" and sp.get("points"):
-                pts = sp["points"]          # polygon 缺省 anchor = 质心
+                pts = sp["points"]          # polygon 缺省 anchor = 质心 / polygon default anchor = centroid
                 if key == "x":
                     return sum(float(p[0]) for p in pts) / len(pts)
                 if key == "y":
@@ -269,7 +267,7 @@ def _base_y(scene, sid):
 
 
 def _prop_at(segs: List[Tuple], t: float, base: float) -> float:
-    """按段求 t 时刻属性值（后面的段覆盖前面的）。"""
+    """按段求 t 时刻属性值（后面的段覆盖前面的）。 / Evaluate property value at t across segments (later segments override earlier)."""
     v = base
     for t0, t1, v0, v1, ease in segs:
         if t < t0:
@@ -286,7 +284,7 @@ def _prop_at(segs: List[Tuple], t: float, base: float) -> float:
 
 def eval_at(scene: Dict[str, Any], t: float,
             speech_durs: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
-    """t 时刻的整帧状态：每个 sprite 的几何+特效+可见气泡。"""
+    """t 时刻的整帧状态：每个 sprite 的几何+特效+可见气泡。 / Full frame state at t: each sprite's geometry + fx + visible bubbles."""
     tracks, bubbles, _ = build_tracks(scene, speech_durs)
     out: Dict[str, Any] = {"sprites": [], "bubbles": []}
     for sp in scene.get("sprites") or []:
@@ -307,13 +305,13 @@ def eval_at(scene: Dict[str, Any], t: float,
     return out
 
 
-# ---------------------------------------------------------------- 音频
+# ---------------------------------------------------------------- 音频  / audio
 
 def prepare_audio(scene: Dict[str, Any], out_dir: str, *,
                   use_tts: bool = True) -> Dict[str, Any]:
-    """把 say/tts 文案全部转成 WAV（同文案缓存复用），返回时长表与素材列表。
+    """把 say/tts 文案全部转成 WAV（同文案缓存复用），返回时长表与素材列表。  / Convert all say/tts texts to WAV (cached per text); returns durations and asset list.
 
-    WAV 落在 ``out_dir/narration/``，文件名是文案的稳定哈希。
+    WAV 落在 ``out_dir/narration/``，文件名是文案的稳定哈希。  / WAVs land in ``out_dir/narration/``, named by a stable hash of the text.
     """
     os.makedirs(out_dir, exist_ok=True)
     narr_dir = os.path.join(out_dir, "narration")
@@ -324,7 +322,7 @@ def prepare_audio(scene: Dict[str, Any], out_dir: str, *,
             texts.append(str(a["text"]))
     durs: Dict[str, float] = {}
     clips: List[Dict[str, Any]] = []
-    for text in dict.fromkeys(texts):  # 去重保序
+    for text in dict.fromkeys(texts):  # 去重保序 / dedupe, keep order
         h = __import__("hashlib").sha1(text.encode("utf-8")).hexdigest()[:16]
         wav = os.path.join(narr_dir, h + ".wav")
         if not (os.path.isfile(wav) and os.path.getsize(wav) > 44):
@@ -340,10 +338,10 @@ def prepare_audio(scene: Dict[str, Any], out_dir: str, *,
             "tts": tts.tts_available() and use_tts}
 
 
-# ---------------------------------------------------------------- 信息与示例
+# ---------------------------------------------------------------- 信息与示例  / info & samples
 
 def scene_info(scene: Dict[str, Any]) -> Dict[str, Any]:
-    """概览：时长（估算）、元素统计、动作统计、朗读条数。"""
+    """概览：时长（估算）、元素统计、动作统计、朗读条数。 / Overview: duration (estimated), element stats, action stats, narration count."""
     validate_scene(scene)
     _, _, duration = build_tracks(scene)
     acts: Dict[str, int] = {}
@@ -363,7 +361,7 @@ def scene_info(scene: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def sample_scene(name: str = "math") -> Dict[str, Any]:
-    """内置示例。``math``：乐乐课堂式的 1+2 加法演示（苹果飞入+旁白+高亮）。"""
+    """内置示例。``math``：乐乐课堂式的 1+2 加法演示（苹果飞入+旁白+高亮）。 / Built-in sample. ``math``: classroom-style 1+2 demo (flying apples + narration + highlight)."""
     if name == "math":
         scene = {
             "kind": "anim", "version": 1,

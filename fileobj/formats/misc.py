@@ -1,8 +1,8 @@
-"""兜底与"元数据"级格式。
+"""兜底与"元数据"级格式。  / Fallback and "metadata"-tier formats.  / Fallback and "metadata"-tier formats.
 
-对图片/音视频这类"本质是一段压缩比特流"的格式，把像素/帧数据摊成 JSON
-既不现实也不诚实 —— 所以对象表示 = 元数据 + base64 原文，往返字节级一致。
-需要像素级/采样级对象化的格式（PNG、WAV 等）在各自模块里单独做。
+对图片/音视频这类"本质是一段压缩比特流"的格式，把像素/帧数据摊成 JSON  / for formats whose essence is a compressed bitstream (images, audio/video), spreading pixel/frame data into JSON  / for formats whose essence is a compressed bitstream (images, audio/video), spreading pixel/frame data into JSON
+既不现实也不诚实 —— 所以对象表示 = 元数据 + base64 原文，往返字节级一致。  / is neither practical nor honest — so the object = metadata + base64 raw bytes, byte-identical roundtrip.  / is neither practical nor honest — so the object = metadata + base64 raw bytes, byte-identical roundtrip.
+需要像素级/采样级对象化的格式（PNG、WAV 等）在各自模块里单独做。  / formats needing pixel/sample-level objectification (PNG, WAV, etc.) are handled in their own modules.  / formats needing pixel/sample-level objectification (PNG, WAV, etc.) are handled in their own modules.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def binary_obj(fmt: str, raw: bytes, extra: Optional[dict] = None) -> dict:
 
 
 class BinaryHandler(Handler):
-    """透传兜底：元数据 + base64 原文。往返字节级一致。"""
+    """透传兜底：元数据 + base64 原文。往返字节级一致。 / Passthrough fallback: metadata + base64 raw bytes. Byte-identical roundtrip. / Passthrough fallback: metadata + base64 raw bytes. Byte-identical roundtrip."""
 
     kind = "binary"
     lossless = True
@@ -62,9 +62,9 @@ class BinaryHandler(Handler):
 
 
 def register_all() -> None:
-    """注册所有透传级格式。"""
+    """注册所有透传级格式。 / Registers all passthrough-tier formats. / Registers all passthrough-tier formats."""
     binary = [
-        # (扩展名元组, 魔数或 None, 说明)
+        # (扩展名元组, 魔数或 None, 说明)  / (extension tuple, magic or None, description)  / (extension tuple, magic or None, description)
         (("psd",), b"8BPS", "Photoshop 文档：图层/蒙版等编辑信息，二进制透传"),
         (("dpx",), None, "数字电影交换格式，单帧图像，透传"),
         (("msi",), b"\xd0\xcf\x11\xe0", "Windows Installer 包（OLE 复合文档），透传"),

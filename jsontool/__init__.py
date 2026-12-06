@@ -1,11 +1,11 @@
-"""jsontool —— 链式文件对象工具库。
+"""jsontool —— 链式文件对象工具库。  / jsontool — a chained file-object toolkit.
 
-在 fileobj-bridge / ooxml-bridge 之上的一层"按格式族分命名空间"的门面：
+在 fileobj-bridge / ooxml-bridge 之上的一层"按格式族分命名空间"的门面：  / A facade layered on fileobj-bridge / ooxml-bridge, split into per-format-family namespaces:
 
     import jsontool
 
-    obj = jsontool.word.json("a.docx")            # docx -> JSON 对象
-    jsontool.word.tran(obj, "b.docx")             # JSON -> docx（反转换）
+    obj = jsontool.word.json("a.docx")# docx -> JSON 对象 / docx -> JSON object
+    jsontool.word.tran(obj, "b.docx")# JSON -> docx（反转换） / JSON -> docx (reverse conversion)
     jsontool.word.open("a.docx").edit(fn).tran("b.docx").verify()
 
 每个命名空间都是一个 ``Namespace`` 实例：word / excel / ppt / image /
@@ -17,7 +17,7 @@ from __future__ import annotations
 import os
 import sys
 
-# 保证 fileobj 可导入：jsontool 与 fileobj 同在 fileobj-bridge 根目录下
+# 保证 fileobj 可导入：jsontool 与 fileobj 同在 fileobj-bridge 根目录下  / Guarantee fileobj importability: jsontool and fileobj share the fileobj-bridge root
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
@@ -38,18 +38,18 @@ __all__ = [
     "__version__",
 ]
 
-from .flow import Flow, Namespace  # noqa: E402  (放后面避免循环导入)
-from . import sidefile            # noqa: E402  老媒体协议（只读兼容）
-from . import external            # noqa: E402  外接文件协议 v2（path/type/data）
-from . import spill               # noqa: E402  低内存落盘工具
-from . import tts, anim           # noqa: E402  朗读与动画场景（animrender 惰性，因依赖 PIL）
+from .flow import Flow, Namespace  # noqa: E402  (imported late to avoid circular imports)
+from . import sidefile            # noqa: E402  legacy media protocol (read-only compat)
+from . import external            # noqa: E402  external-file protocol v2 (path/type/data)
+from . import spill               # noqa: E402  low-memory spill utilities
+from . import tts, anim           # noqa: E402  speech & animation scenes (animrender lazy: depends on PIL)
 
 
 def _ns(name: str, exts) -> Namespace:
     return Namespace(name, tuple(exts))
 
 
-#: 命名空间 -> 覆盖的扩展名（与 fileobj 注册表对齐）
+#: 命名空间 -> 覆盖的扩展名（与 fileobj 注册表对齐）  / namespace -> covered extensions (aligned with the fileobj registry)
 word = _ns("word", ("docx",))
 excel = _ns("excel", ("xlsx",))
 ppt = _ns("ppt", ("pptx",))
@@ -69,7 +69,7 @@ _ALL = (word, excel, ppt, image, audio, video, archive, text, doc, mesh, cellula
 
 
 def groups() -> dict:
-    """{命名空间名: (扩展名...)}，给 CLI 和 GUI 做菜单用。"""
+    """{命名空间名: (扩展名...)}，给 CLI 和 GUI 做菜单用。 / {namespace: (extensions...)} for CLI and GUI menus."""
     return {ns.name: ns.extensions for ns in _ALL}
 
 
@@ -82,7 +82,7 @@ def _find(ext: str) -> Namespace:
 
 
 def open_flow(path: str, depth: int = 3, flat: bool = False) -> Flow:
-    """按扩展名自动选命名空间，打开一个链式流。"""
+    """按扩展名自动选命名空间，打开一个链式流。 / Open a chained flow, namespace auto-picked by extension."""
     return _find(os.path.splitext(path)[1]).open(path, depth=depth, flat=flat)
 
 

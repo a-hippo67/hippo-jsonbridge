@@ -1,7 +1,7 @@
-"""cx_Freeze setup：生成 jsonbridge MSI 安装包。
+"""cx_Freeze setup：生成 jsonbridge MSI 安装包。  / cx_Freeze setup: builds the jsonbridge MSI installer.  / cx_Freeze setup: builds the jsonbridge MSI installer.
 
 build:  python packaging/setup_cxfreeze.py bdist_msi
-产物:   dist/jsonbridge-<ver>-win64.msi
+产物:   dist/jsonbridge-<ver>-win64.msi  / Artifact: dist/jsonbridge-<ver>-win64.msi  / Artifact: dist/jsonbridge-<ver>-win64.msi
 """
 import os
 import sys
@@ -42,8 +42,8 @@ include_files = [
     ("README.md", "README.md"),
 ]
 
-# 根目录 pyproject.toml 的 [project] 元数据会覆盖 setup() 关键字
-# （setuptools 行为），MSI 名字会错成 fileobj-bridge-1.0.0。构建期间移开。
+# 根目录 pyproject.toml 的 [project] 元数据会覆盖 setup() 关键字  / the root pyproject.toml [project] metadata overrides setup() keywords  / the root pyproject.toml [project] metadata overrides setup() keywords
+# （setuptools 行为），MSI 名字会错成 fileobj-bridge-1.0.0。构建期间移开。  / (setuptools behavior), misnaming the MSI as fileobj-bridge-1.0.0. Moved aside during the build.  / (setuptools behavior), misnaming the MSI as fileobj-bridge-1.0.0. Moved aside during the build.
 _pyproject = "pyproject.toml"
 _hidden = "_pyproject.toml.msi-build"
 _moved = False

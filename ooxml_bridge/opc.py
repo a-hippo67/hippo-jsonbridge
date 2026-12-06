@@ -1,15 +1,15 @@
-"""OPC（Open Packaging Conventions）层。
+"""OPC（Open Packaging Conventions）层。  / The OPC (Open Packaging Conventions) layer.  / The OPC (Open Packaging Conventions) layer.
 
-把一个 ``.docx/.xlsx/.pptx`` 拆成"部件（Part）+ 关系（Relationship）+ 内容类型"
-三件套，每件都是活对象；反过来也能把对象重新压成一个合法包。
+把一个 ``.docx/.xlsx/.pptx`` 拆成"部件（Part）+ 关系（Relationship）+ 内容类型"  / splits a ``.docx/.xlsx/.pptx`` into the trio "parts (Part) + relationships (Relationship) + content types",  / splits a ``.docx/.xlsx/.pptx`` into the trio "parts (Part) + relationships (Relationship) + content types",
+三件套，每件都是活对象；反过来也能把对象重新压成一个合法包。  / each a live object; in reverse, the objects can be packed back into a valid package.  / each a live object; in reverse, the objects can be packed back into a valid package.
 
-设计上刻意不丢东西：
+设计上刻意不丢东西：  / deliberately designed to lose nothing:  / deliberately designed to lose nothing:
 
-* 没被碰过的 part，回写时**原字节透传**（不重新序列化，避免任何格式漂移）；
-* 认不出的 part（自定义 XML、嵌入对象、缩略图）一律当二进制带着走；
-* 关系表、内容类型表都是可读写的对象，不是只读解析结果。
+* 没被碰过的 part，回写时**原字节透传**（不重新序列化，避免任何格式漂移）；  / * untouched parts pass through **verbatim bytes** on writeback (no re-serialization, zero format drift);  / * untouched parts pass through **verbatim bytes** on writeback (no re-serialization, zero format drift);
+* 认不出的 part（自定义 XML、嵌入对象、缩略图）一律当二进制带着走；  / * unrecognized parts (custom XML, embedded objects, thumbnails) are all carried along as binary;  / * unrecognized parts (custom XML, embedded objects, thumbnails) are all carried along as binary;
+* 关系表、内容类型表都是可读写的对象，不是只读解析结果。  / * relationship and content-type tables are readable/writable objects, not read-only parse results.  / * relationship and content-type tables are readable/writable objects, not read-only parse results.
 
-这就是"反转换"能做到字节级保真的原因。
+这就是"反转换"能做到字节级保真的原因。  / that is why "reverse conversion" achieves byte-level fidelity.  / that is why "reverse conversion" achieves byte-level fidelity.
 """
 from __future__ import annotations
 
@@ -26,28 +26,28 @@ from .ns import CT, DEFAULT_TYPES, NS, RT
 CONTENT_TYPES_PART = "/[Content_Types].xml"
 PACKAGE_RELS_PART = "/_rels/.rels"
 
-#: 统一的 XML 声明。Word 就是这么写的，单引号版本在某些老工具里会挑刺。
+#: 统一的 XML 声明。Word 就是这么写的，单引号版本在某些老工具里会挑刺。  / the canonical XML declaration. This is how Word writes it; the single-quoted variant trips up some old tools.  / the canonical XML declaration. This is how Word writes it; the single-quoted variant trips up some old tools.
 XML_DECL = b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
 
-#: 固定 zip 时间戳，保证同一个包重复保存字节一致（便于哈希比对和 diff）。
+#: 固定 zip 时间戳，保证同一个包重复保存字节一致（便于哈希比对和 diff）。  / fixed zip timestamp so repeated saves of the same package are byte-identical (handy for hash comparison and diff).  / fixed zip timestamp so repeated saves of the same package are byte-identical (handy for hash comparison and diff).
 _ZIP_DATE = (1980, 1, 1, 0, 0, 0)
 
 _PARSER = etree.XMLParser(
-    remove_blank_text=False,      # 必须保留空白：w:t 的 xml:space="preserve" 靠它
-    resolve_entities=False,        # 不解析外部实体（XXE 防线）
+    remove_blank_text=False,      # 必须保留空白：w:t 的 xml:space="preserve" 靠它 / keep blank text: w:t relies on xml:space="preserve"
+    resolve_entities=False,        # 不解析外部实体（XXE 防线） / no external entity resolution (XXE defense)
     strip_cdata=False,
     huge_tree=True,
 )
 
 
 def _norm(name: str) -> str:
-    """zip 条目名 -> 规范 part 名（前导斜杠、正斜杠）。"""
+    """zip 条目名 -> 规范 part 名（前导斜杠、正斜杠）。 / Zip entry name -> canonical part name (leading slash, forward slashes). / Zip entry name -> canonical part name (leading slash, forward slashes)."""
     name = name.replace("\\", "/").lstrip("/")
     return "/" + name
 
 
 def rels_part_name(source: Optional[str]) -> str:
-    """``/word/document.xml`` -> ``/word/_rels/document.xml.rels``。"""
+    """``/word/document.xml`` -> ``/word/_rels/document.xml.rels``。 / Part-to-relationships mapping."""
     if not source or source == "/":
         return PACKAGE_RELS_PART
     head, tail = posixpath.split(source)
@@ -55,7 +55,7 @@ def rels_part_name(source: Optional[str]) -> str:
 
 
 def resolve_target(source: str, target: str) -> str:
-    """把关系里的相对 Target 解成绝对 part 名。"""
+    """把关系里的相对 Target 解成绝对 part 名。 / Resolves a relationship's relative Target into an absolute part name. / Resolves a relationship's relative Target into an absolute part name."""
     if target.startswith("/"):
         return _norm(target)
     base = posixpath.dirname(source) if source else ""
@@ -91,7 +91,7 @@ class Relationship:
 
 
 class Part:
-    """包里的一个部件。XML 部件惰性解析；二进制部件原样持有。"""
+    """包里的一个部件。XML 部件惰性解析；二进制部件原样持有。 / One part in the package. XML parts parse lazily; binary parts are held verbatim. / One part in the package. XML parts parse lazily; binary parts are held verbatim."""
 
     def __init__(self, package: "Package", name: str, content_type: str, blob: bytes):
         self.package = package
@@ -101,7 +101,7 @@ class Part:
         self._root: Optional[etree._Element] = None
         self._dirty = False
 
-    # ---------- 类型判定 ----------
+    # ---------- 类型判定 ----------  / type detection  / type detection
 
     @property
     def is_xml(self) -> bool:
@@ -113,7 +113,7 @@ class Part:
     def is_rels(self) -> bool:
         return self.name.endswith(".rels")
 
-    # ---------- 内容 ----------
+    # ---------- 内容 ----------  / content  / content
 
     @property
     def root(self) -> etree._Element:
@@ -157,7 +157,7 @@ class Part:
         return self
 
     def edit(self) -> "_EditContext":
-        """``with part.edit():`` —— 改完自动标脏。"""
+        """``with part.edit():`` —— 改完自动标脏。 / ``with part.edit():`` — marks the part dirty automatically on exit. / ``with part.edit():`` — marks the part dirty automatically on exit."""
         return _EditContext(self)
 
     def _serialize(self) -> bytes:
@@ -172,7 +172,7 @@ class Part:
             return body
         return XML_DECL + body
 
-    # ---------- 关系 ----------
+    # ---------- 关系 ----------  / relationships  / relationships
 
     @property
     def rels(self) -> "Relationships":
@@ -206,7 +206,7 @@ class _EditContext:
 
 
 class Relationships:
-    """一个 part（或包根）的关系表，可迭代、可改。"""
+    """一个 part（或包根）的关系表，可迭代、可改。 / A relationship table of one part (or the package root); iterable and mutable. / A relationship table of one part (or the package root); iterable and mutable."""
 
     def __init__(self, package: "Package", source: Optional[str]):
         self.package = package
@@ -214,7 +214,7 @@ class Relationships:
         self.partname = rels_part_name(source)
         self._items: Optional[Dict[str, Relationship]] = None
 
-    # ---------- 读写 ----------
+    # ---------- 读写 ----------  / read/write  / read/write
 
     def _load(self) -> Dict[str, Relationship]:
         if self._items is not None:
@@ -275,7 +275,7 @@ class Relationships:
             self._flush()
 
     def _flush(self) -> None:
-        """把关系表写回对应的 .rels part（没有就新建）。"""
+        """把关系表写回对应的 .rels part（没有就新建）。 / Writes the relationship table back to its .rels part (created if missing). / Writes the relationship table back to its .rels part (created if missing)."""
         root = etree.Element("{%s}Relationships" % NS["rel"], nsmap={None: NS["rel"]})
         for rel in self._load().values():
             el = etree.SubElement(root, "{%s}Relationship" % NS["rel"])
@@ -296,7 +296,7 @@ class Relationships:
 
 
 class Package:
-    """一个 OPC 包。"""
+    """一个 OPC 包。 / An OPC package. / An OPC package."""
 
     def __init__(self) -> None:
         self.parts: Dict[str, Part] = {}
@@ -306,7 +306,7 @@ class Package:
         self._rels_cache: Dict[str, Relationships] = {}
         self._ct_dirty = False
 
-    # ---------- 打开 ----------
+    # ---------- 打开 ----------  / open  / open
 
     @classmethod
     def open(cls, src) -> "Package":
@@ -328,7 +328,7 @@ class Package:
                     continue
                 name = _norm(info.filename)
                 pkg._order.append(name)
-                pkg.parts[name] = Part(pkg, name, "", zf.read(info))  # 类型稍后回填
+                pkg.parts[name] = Part(pkg, name, "", zf.read(info))  # 类型稍后回填 / content type backfilled later
 
         ct_part = pkg.parts.get(CONTENT_TYPES_PART)
         if ct_part is None:
@@ -352,7 +352,7 @@ class Package:
                 name = _norm(el.get("PartName", ""))
                 self.overrides[name] = el.get("ContentType", "")
 
-    # ---------- 内容类型 ----------
+    # ---------- 内容类型 ----------  / content types  / content types
 
     def content_type_for(self, partname: str) -> str:
         partname = _norm(partname)
@@ -380,7 +380,7 @@ class Package:
         body = etree.tostring(root, encoding="UTF-8", xml_declaration=False)
         return XML_DECL + body
 
-    # ---------- part 管理 ----------
+    # ---------- part 管理 ----------  / part management  / part management
 
     def part(self, name: str) -> Part:
         name = _norm(name)
@@ -427,7 +427,7 @@ class Package:
     def parts_by_type(self, rtype: str) -> List[Part]:
         return self.related_from(None, rtype)
 
-    # ---------- 关系 ----------
+    # ---------- 关系 ----------  / relationships  / relationships
 
     def relationships(self, source: Optional[str]) -> Relationships:
         key = _norm(source) if source else ""
@@ -459,7 +459,7 @@ class Package:
     def rel_target(self, source: Optional[str], rid: str) -> Optional[Relationship]:
         return self.relationships(source).get(rid)
 
-    # ---------- 主文档 ----------
+    # ---------- 主文档 ----------  / main document  / main document
 
     def main_part(self) -> Part:
         for rel in self.rels.by_type(RT["officeDocument"]):
@@ -471,10 +471,10 @@ class Package:
                 return self.part(name)
         raise PackageError("找不到主文档部件（officeDocument 关系缺失）")
 
-    # ---------- 保存 ----------
+    # ---------- 保存 ----------  / save  / save
 
     def _content_types_bytes(self) -> bytes:
-        """没改内容类型表就原样透传，避免无意义的格式漂移。"""
+        """没改内容类型表就原样透传，避免无意义的格式漂移。 / If the content-type table is unchanged, pass through verbatim to avoid pointless format drift. / If the content-type table is unchanged, pass through verbatim to avoid pointless format drift."""
         if not self._ct_dirty:
             part = self.parts.get(CONTENT_TYPES_PART)
             if part is not None and part._original is not None:
@@ -487,7 +487,7 @@ class Package:
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
             written = set()
             if CONTENT_TYPES_PART not in self.parts:
-                # 从零构造的包：内容类型表放在最前面（规范推荐）
+                # 从零构造的包：内容类型表放在最前面（规范推荐）  / package built from scratch: content-type table goes first (as the spec recommends)  / package built from scratch: content-type table goes first (as the spec recommends)
                 zf.writestr(self._zipinfo(CONTENT_TYPES_PART), self._content_types_bytes())
                 written.add(CONTENT_TYPES_PART)
             for name in self._order:
@@ -512,10 +512,10 @@ class Package:
         return info
 
     def ensure_content_types(self) -> Part:
-        """确保 ``[Content_Types].xml`` 是 parts 里真实存在的一个部件。
+        """确保 ``[Content_Types].xml`` 是 parts 里真实存在的一个部件。  / Ensures ``[Content_Types].xml`` really exists as one of the parts.  / Ensures ``[Content_Types].xml`` really exists as one of the parts.
 
-        从零构造的包在保存前只有一张"待生成"的表；这里把它实体化，后续
-        ``verify()`` / ``parts`` 看到的就和磁盘上一致。
+        从零构造的包在保存前只有一张"待生成"的表；这里把它实体化，后续  / a package built from scratch only has a "to-be-generated" table before saving; this materializes it so later  / a package built from scratch only has a "to-be-generated" table before saving; this materializes it so later
+        ``verify()`` / ``parts`` 看到的就和磁盘上一致。  / ``verify()`` / ``parts`` see exactly what the disk will see.  / ``verify()`` / ``parts`` see exactly what the disk will see.
         """
         part = self.parts.get(CONTENT_TYPES_PART)
         if part is not None and not self._ct_dirty and part._original is not None:
@@ -535,10 +535,10 @@ class Package:
         with open(path, "wb") as fh:
             fh.write(data)
 
-    # ---------- 校验 ----------
+    # ---------- 校验 ----------  / validation  / validation
 
     def verify(self) -> List[str]:
-        """结构自检，返回问题列表（空表示健康）。"""
+        """结构自检，返回问题列表（空表示健康）。 / Structural self-check; returns a list of problems (empty means healthy). / Structural self-check; returns a list of problems (empty means healthy)."""
         self.ensure_content_types()
         problems: List[str] = []
         if CONTENT_TYPES_PART not in self.parts:
@@ -553,7 +553,7 @@ class Package:
                     part.root
                 except PackageError as exc:
                     problems.append(str(exc))
-            # 关系目标可达性
+            # 关系目标可达性  / relationship target reachability  / relationship target reachability
             for rel in self.relationships(name):
                 if rel.is_external:
                     continue

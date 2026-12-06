@@ -1,8 +1,8 @@
-"""3MF 3D 制造包 格式转换器（单一格式模块）。
+"""3MF 3D 制造包 格式转换器（单一格式模块）。  / 3MF 3D manufacturing package format converter (single-format module).  / 3MF 3D manufacturing package format converter (single-format module).
 
-3MF = zip 包（[Content_Types].xml + _rels/.rels + 3D/3dmodel.model）。
-条目字节原样保留（content 级无损），meta 解析 model XML 给出
-单位/对象数/顶点数/三角形数视图。
+3MF = zip 包（[Content_Types].xml + _rels/.rels + 3D/3dmodel.model）。  / 3MF = a zip package ([Content_Types].xml + _rels/.rels + 3D/3dmodel.model).  / 3MF = a zip package ([Content_Types].xml + _rels/.rels + 3D/3dmodel.model).
+条目字节原样保留（content 级无损），meta 解析 model XML 给出  / entry bytes are kept verbatim (content-level lossless); meta parses the model XML to give  / entry bytes are kept verbatim (content-level lossless); meta parses the model XML to give
+单位/对象数/顶点数/三角形数视图。  / a view of units / object count / vertex count / triangle count.  / a view of units / object count / vertex count / triangle count.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from ._common import (
 _3MF_NS = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
 
 class ThreeMfHandler(Handler):
-    """3MF：zip 条目原样保留 + model XML 摘要。条目数据一致（content 级无损）。"""
+    """3MF：zip 条目原样保留 + model XML 摘要。条目数据一致（content 级无损）。 / 3MF: zip entries kept verbatim + model XML summary. Entry data identical (content-level lossless). / 3MF: zip entries kept verbatim + model XML summary. Entry data identical (content-level lossless)."""
 
     kind = "3mf-package"
     name = "3mf"

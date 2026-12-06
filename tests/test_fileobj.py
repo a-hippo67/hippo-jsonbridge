@@ -1,11 +1,11 @@
-"""fileobj-bridge 回归测试。
+"""fileobj-bridge 回归测试。  / fileobj-bridge regression tests.  / fileobj-bridge regression tests.
 
-跑法（工程根目录）：python tests/test_fileobj.py
+跑法（工程根目录）：python tests/test_fileobj.py  / Run (from the project root): python tests/test_fileobj.py  / Run (from the project root): python tests/test_fileobj.py
 
-核心纪律：
-* 每个已注册格式都要过 roundtrip（对象声明什么级别，实测就得到什么级别）；
-* 编辑用例一律"改对象 -> build -> 重新解析/第三方库读回"，不拿自家输出自证；
-* 嵌套用例证明 zip 里的 docx 会变成完整 OOXML 对象树。
+核心纪律：  / Core discipline:  / Core discipline:
+* 每个已注册格式都要过 roundtrip（对象声明什么级别，实测就得到什么级别）；  / * every registered format must pass roundtrip (whatever level the object claims is what the test must measure);  / * every registered format must pass roundtrip (whatever level the object claims is what the test must measure);
+* 编辑用例一律"改对象 -> build -> 重新解析/第三方库读回"，不拿自家输出自证；  / * edit cases always "edit object -> build -> reparse/read back via a third-party library"; never self-certify with our own output;  / * edit cases always "edit object -> build -> reparse/read back via a third-party library"; never self-certify with our own output;
+* 嵌套用例证明 zip 里的 docx 会变成完整 OOXML 对象树。  / * nesting cases prove a docx inside a zip becomes a full OOXML object tree.  / * nesting cases prove a docx inside a zip becomes a full OOXML object tree.
 """
 from __future__ import annotations
 
@@ -52,10 +52,10 @@ class TempCase(unittest.TestCase):
         return os.path.join(self.tmp, name)
 
 
-# ------------------------------------------------------------ 往返保真
+# ------------------------------------------------------------ 往返保真  / roundtrip fidelity  / roundtrip fidelity
 
 class TestRoundtripAll(TempCase):
-    """全部样本 load -> build，对象声明的保真级别必须兑现。"""
+    """全部样本 load -> build，对象声明的保真级别必须兑现。 / All fixtures load -> build; the declared fidelity level must be honored. / All fixtures load -> build; the declared fidelity level must be honored."""
 
     fixtures_map = None
 
@@ -77,11 +77,11 @@ class TestRoundtripAll(TempCase):
                 if report["verdict"] == "byte-identical":
                     self.assertEqual(report["source_sha256"], report["rebuilt_sha256"])
                 else:
-                    # 非字节级必须是声明过的 content 级
+                    # 非字节级必须是声明过的 content 级  / non-byte-level must be a declared content level  / non-byte-level must be a declared content level
                     self.assertEqual(report["claimed_lossless"], "content")
 
     def test_content_level_archives_keep_entry_data(self):
-        """zip/tar 声明内容级：逐条目数据 sha256 必须一致。"""
+        """zip/tar 声明内容级：逐条目数据 sha256 必须一致。 / zip/tar declare content level: per-entry data sha256 must match. / zip/tar declare content level: per-entry data sha256 must match."""
         for name in ("bundle.zip", "pool.tar", "log.txt.gz", "bundle.tgz"):
             with self.subTest(fixture=name):
                 obj = load(fix(name))
@@ -103,7 +103,7 @@ class TestRoundtripAll(TempCase):
 
     @unittest.skipUnless(has_ooxml_bridge(), "ooxml-bridge 不可用")
     def test_ooxml_parts_survive_json_roundtrip(self):
-        """docx 的对象是完整包 JSON：JSON 文本化后再建，每个 part 字节不变。"""
+        """docx 的对象是完整包 JSON：JSON 文本化后再建，每个 part 字节不变。 / A docx object is full-package JSON: serialize to text, rebuild, and every part's bytes are unchanged. / A docx object is full-package JSON: serialize to text, rebuild, and every part's bytes are unchanged."""
         import zipfile as zf
         src = fix("sample.docx")
         out = self._rebuild(src, "doc2.docx")
@@ -113,7 +113,7 @@ class TestRoundtripAll(TempCase):
                 self.assertEqual(z1.read(name), z2.read(name), name)
 
 
-# ------------------------------------------------------------ 编辑用例
+# ------------------------------------------------------------ 编辑用例  / edit cases  / edit cases
 
 class TestEditObjects(TempCase):
     def test_edit_text(self):
@@ -126,7 +126,7 @@ class TestEditObjects(TempCase):
     def test_edit_zip_entry(self):
         obj = load(fix("bundle.zip"))
         entry = next(e for e in obj["content"]["entries"] if e["name"] == "readme.txt")
-        # 文本条目已被对象化：改对象本身
+        # 文本条目已被对象化：改对象本身  / the text entry is already objectified: edit the object itself  / the text entry is already objectified: edit the object itself
         self.assertEqual(entry["object"]["kind"], "text")
         entry["object"]["content"]["text"] = "新文本内容"
         out = self.path("bundle.zip")
@@ -187,13 +187,13 @@ class TestEditObjects(TempCase):
         obj["content"]["id3v1"]["title"] = "新标题 New Title"
         out = self.path("track.mp3")
         build(obj, out)
-        # ID3v1 无编码声明，中文按简中环境惯例走 GBK 字节
+        # ID3v1 无编码声明，中文按简中环境惯例走 GBK 字节  / ID3v1 has no encoding declaration; Chinese goes out as GBK bytes per Simplified-Chinese convention  / ID3v1 has no encoding declaration; Chinese goes out as GBK bytes per Simplified-Chinese convention
         with open(out, "rb") as fh:
             tag = fh.read()[-128:]
         self.assertEqual(tag[3:33].rstrip(b"\x00").decode("gbk"), "新标题 New Title")
         again = load(out)
         self.assertEqual(again["content"]["id3v1"]["track"], 7)
-        # 音频流原样
+        # 音频流原样  / audio stream verbatim  / audio stream verbatim
         self.assertEqual(obj["content"]["audio"]["data"], again["content"]["audio"]["data"])
 
     @unittest.skipUnless(has_pillow(), "Pillow 不可用")
@@ -204,7 +204,7 @@ class TestEditObjects(TempCase):
         self.assertEqual(obj["meta"]["mode"], "RGBA")
         pixels = obj["content"]["pixels"]
         self.assertEqual(pixels["mode"], "RGBA")
-        obj["content"]["native"] = None          # 删原字节 → 强制像素重编码
+        obj["content"]["native"] = None          # 删原字节 → 强制像素重编码 / delete raw bytes -> force pixel re-encode
         out = self.path("alpha.png")
         build(obj, out)
         img = Image.open(out)
@@ -278,7 +278,7 @@ class TestEditObjects(TempCase):
         self.assertEqual(obj["meta"]["vertices"], 4)
         self.assertEqual(obj["meta"]["triangles"], 2)
         rep = roundtrip(fix("part.3mf"))
-        # 同环境同压缩参数下是 byte-identical；跨 zip 实现退到 content-level 也合法
+        # 同环境同压缩参数下是 byte-identical；跨 zip 实现退到 content-level 也合法  / byte-identical under the same environment/params; content-level across zip implementations is also legitimate  / byte-identical under the same environment/params; content-level across zip implementations is also legitimate
         self.assertIn(rep["verdict"], ("byte-identical", "content-level"))
         self.assertEqual(obj["kind"], "3mf-package")
 
@@ -293,25 +293,25 @@ class TestEditObjects(TempCase):
         self.assertEqual([b["type"] for b in obj["content"]["boxes"]], ["ftyp", "mdat", "moov"])
 
     def test_ogg_pages_and_crc(self):
-        """Ogg：页结构解析 + 编辑 payload 后 CRC 仍正确（等长替换）。"""
+        """Ogg：页结构解析 + 编辑 payload 后 CRC 仍正确（等长替换）。 / Ogg: page-structure parsing + CRC still correct after editing payload (same-length replacement). / Ogg: page-structure parsing + CRC still correct after editing payload (same-length replacement)."""
         import struct as _st
         from fileobj.formats.ogg import _split_pages, ogg_crc
         obj = load(fix("tone.ogg"))
         self.assertEqual(obj["meta"]["codec"], "vorbis")
         self.assertEqual(obj["meta"]["pages"], 2)
         self.assertEqual(obj["meta"]["rate"], 44100)
-        # 等长替换第 2 页 payload -> build -> 重算 CRC 必须与页头一致
+        # 等长替换第 2 页 payload -> build -> 重算 CRC 必须与页头一致  / same-length replacement of page 2's payload -> build -> recomputed CRC must match the page header  / same-length replacement of page 2's payload -> build -> recomputed CRC must match the page header
         import base64 as _b64
         page = obj["content"]["pages"][1]
         payload = bytearray(_b64.b64decode(page["data"]["data"]))
-        payload[:] = bytes((b + 1) % 256 for b in payload)   # 等长改内容
+        payload[:] = bytes((b + 1) % 256 for b in payload)   # 等长改内容 / same-length content mutation
         page["data"]["data"] = _b64.b64encode(bytes(payload)).decode("ascii")
         out = self.path("edited.ogg")
         build(obj, out)
         raw = open(out, "rb").read()
         pages, complete = _split_pages(raw)
         self.assertTrue(complete)
-        # 逐页校验 CRC（CRC 字段清零后重算，与生成算法一致）
+        # 逐页校验 CRC（CRC 字段清零后重算，与生成算法一致）  / verify CRC page by page (CRC field zeroed then recomputed, matching the generation algorithm)  / verify CRC page by page (CRC field zeroed then recomputed, matching the generation algorithm)
         pos = 0
         for p in pages:
             nseg = len(p["segments"])
@@ -322,17 +322,17 @@ class TestEditObjects(TempCase):
             self.assertEqual(ogg_crc(chunk), stored, "page seq=%d" % p["seq"])
             pos += 27 + nseg + size
         self.assertEqual(pos, len(raw))
-        # 与源文件同长，页 2 内容确已改变
+        # 与源文件同长，页 2 内容确已改变  / same length as the source; page 2's content has indeed changed  / same length as the source; page 2's content has indeed changed
         self.assertEqual(len(raw), os.path.getsize(fix("tone.ogg")))
         self.assertNotEqual(raw, open(fix("tone.ogg"), "rb").read())
 
     def test_ico_frames(self):
-        """ICO：ICONDIR 解析 + 双帧重建 + Pillow 读回帧尺寸。"""
+        """ICO：ICONDIR 解析 + 双帧重建 + Pillow 读回帧尺寸。 / ICO: ICONDIR parsing + two-frame rebuild + Pillow reading back frame sizes. / ICO: ICONDIR parsing + two-frame rebuild + Pillow reading back frame sizes."""
         from PIL import Image
         obj = load(fix("app.ico"))
         self.assertEqual(obj["meta"]["icon_type"], 1)
         self.assertEqual(obj["meta"]["frames"], 1)
-        # 构造双帧对象：16x16 + 8x8（PNG 内嵌）
+        # 构造双帧对象：16x16 + 8x8（PNG 内嵌）  / build a two-frame object: 16x16 + 8x8 (embedded PNG)  / build a two-frame object: 16x16 + 8x8 (embedded PNG)
         frames = []
         for size in (16, 8):
             b = io.BytesIO()
@@ -349,14 +349,14 @@ class TestEditObjects(TempCase):
         self.assertEqual(reparsed["meta"]["frames"], 2)
         self.assertEqual([f["format"] for f in reparsed["content"]["frames"]],
                          ["png", "png"])
-        # Pillow 独立读回，帧数与尺寸不靠自家解析自证
+        # Pillow 独立读回，帧数与尺寸不靠自家解析自证  / Pillow reads back independently; frame count and sizes are not self-certified by our own parser  / Pillow reads back independently; frame count and sizes are not self-certified by our own parser
         im = Image.open(out)
         self.assertEqual({(16, 16), (8, 8)}, set(im.info["sizes"]))
 
     def test_depth_limits_nesting(self):
         deep = load(fix("bundle.zip"), depth=1)
         doc_entry = next(e for e in deep["content"]["entries"] if e["name"] == "docs/sample.docx")
-        # depth=1 时不再展开下一层 → 条目退化为 base64
+        # depth=1 时不再展开下一层 → 条目退化为 base64  / with depth=1, no deeper expansion -> the entry degrades to base64  / with depth=1, no deeper expansion -> the entry degrades to base64
         self.assertIn("data", doc_entry)
 
     def test_flat_mode_all_binary(self):
@@ -367,7 +367,7 @@ class TestEditObjects(TempCase):
                 self.assertNotIn("object", entry)
 
 
-# ------------------------------------------------------------ 探测
+# ------------------------------------------------------------ 探测  / detection  / detection
 
 class TestProbe(TempCase):
     def test_sniff(self):

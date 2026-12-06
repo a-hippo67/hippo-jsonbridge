@@ -1,6 +1,6 @@
-"""STL 网格模型 格式转换器（单一格式模块）。
+"""STL 网格模型 格式转换器（单一格式模块）。  / STL mesh model format converter (single-format module).  / STL mesh model format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class StlHandler(Handler):
-    """STL：binary 解析成三角数组（float32 精确往返）；ASCII 存文本。"""
+    """STL：binary 解析成三角数组（float32 精确往返）；ASCII 存文本。 / STL: binary parsed into triangle arrays (exact float32 roundtrip); ASCII stores text. / STL: binary parsed into triangle arrays (exact float32 roundtrip); ASCII stores text."""
 
     kind = "mesh-stl"
     name = "stl"

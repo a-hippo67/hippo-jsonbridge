@@ -1,6 +1,6 @@
-"""Golly Macrocell 图案 格式转换器（单一格式模块）。
+"""Golly Macrocell 图案 格式转换器（单一格式模块）。  / Golly MacroCell pattern format converter (single-format module).  / Golly MacroCell pattern format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class McHandler(Handler):
-    """Golly MacroCell：树编码文本。原样保存保证可逆，附规则元数据。"""
+    """Golly MacroCell：树编码文本。原样保存保证可逆，附规则元数据。 / Golly MacroCell: tree-encoded text. Saved verbatim for reversibility, with rule metadata. / Golly MacroCell: tree-encoded text. Saved verbatim for reversibility, with rule metadata."""
 
     kind = "cellular-mc"
 

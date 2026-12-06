@@ -1,9 +1,9 @@
-"""魔数嗅探。扩展名会说谎，文件头不会。"""
+"""魔数嗅探。扩展名会说谎，文件头不会。 / Magic-number sniffing. Extensions lie; file headers do not. / Magic-number sniffing. Extensions lie; file headers do not."""
 from __future__ import annotations
 
 from typing import Optional, Tuple
 
-# (offset, bytes, 名称)
+# (offset, bytes, 名称)  / (offset, bytes, name)  / (offset, bytes, name)
 MAGIC: Tuple[Tuple[int, bytes, str], ...] = (
     (0, b"PK\x03\x04", "zip"),
     (0, b"PK\x05\x06", "zip-empty"),
@@ -38,7 +38,7 @@ MAGIC: Tuple[Tuple[int, bytes, str], ...] = (
 def sniff(head: bytes) -> str:
     for offset, magic, name in MAGIC:
         if head[offset:offset + len(magic)] == magic:
-            # RIFF 家族再细分
+            # RIFF 家族再细分  / RIFF family sub-typing  / RIFF family sub-typing
             if name == "riff" and len(head) >= 12:
                 form = head[8:12]
                 if form == b"WAVE":

@@ -1,18 +1,19 @@
-"""深度文件检查引擎（纯 Python，无 Qt 依赖，可无头单测）。
+"""深度文件检查引擎（纯 Python，无 Qt 依赖，可无头单测）。  / Deep file inspection engine (pure Python, no Qt dependency, headless-testable).
 
-每一种文件类型都返回统一结构::
+每一种文件类型都返回统一结构::  / every file type returns the same unified structure::
 
     {
       "kind", "label", "summary",
-      "sections": [(标题, 文本), ...],   # 详细分层报告
-      "images":   [(标题, PNG bytes), ...],  # 可视化（直方图/波形/频谱/多帧/线框）
-      "text": 可编辑正文 or None, "editable": bool, "encoding": str,
-      "meta": fileobj 结构化摘要,
+      "sections": [(标题, 文本), ...],   # 详细分层报告  / "sections": [(title, text), ...],   # detailed layered report
+      "images":   [(标题, PNG bytes), ...],  # 可视化（直方图/波形/频谱/多帧/线框）  / "images":   [(title, PNG bytes), ...],  # visualizations (histogram/waveform/spectrum/frames/wireframe)
+      "text": 可编辑正文 or None, "editable": bool, "encoding": str,  / "text": editable body or None, "editable": bool, "encoding": str,
+      "meta": fileobj 结构化摘要,  / "meta": fileobj structured summary,
     }
 
-设计原则：流式读大文件，任何单点失败只降级对应 section，不炸整份报告。
+设计原则：流式读大文件，任何单点失败只降级对应 section，不炸整份报告。  / design principle: stream large files; any single-point failure degrades only its section, never the whole report.
 """
 from __future__ import annotations
+from .i18n import tr  # noqa: E402
 
 import collections
 import io
@@ -54,20 +55,20 @@ def _file_meta(path: str) -> Dict[str, Any]:
                           and isinstance(v, (str, int, float, bool))}}
     except Exception as exc:
         return {"kind": "binary", "format": os.path.splitext(path)[1].lstrip("."),
-                "size": os.path.getsize(path), "extra": {"解析": str(exc)[:80]}}
+                "size": os.path.getsize(path), "extra": {tr("解析"): str(exc)[:80]}}
 
 
-def _safe(fn, fallback="(不可用)"):
+def _safe(fn, fallback=tr("(不可用)")):
     try:
         return fn()
     except Exception as exc:
         return "%s: %s" % (fallback, str(exc)[:120])
 
 
-# ------------------------------------------------------------- 文本编码
+# ------------------------------------------------------------- 文本编码  / text encoding
 
 def detect_encoding(path: str, sample: int = 256 * 1024) -> Tuple[str, bool]:
-    """探测文本编码，返回 (codec, has_bom)。按顺序 UTF-8 BOM/UTF-16 BOM/UTF-8/GBK/Big5/latin-1。"""
+    """探测文本编码，返回 (codec, has_bom)。按顺序 UTF-8 BOM/UTF-16 BOM/UTF-8/GBK/Big5/latin-1。 / Detects text encoding, returns (codec, has_bom). Order: UTF-8 BOM/UTF-16 BOM/UTF-8/GBK/Big5/latin-1."""
     with open(path, "rb") as fh:
         raw = fh.read(sample)
     if raw.startswith(b"\xef\xbb\xbf"):
@@ -84,7 +85,7 @@ def detect_encoding(path: str, sample: int = 256 * 1024) -> Tuple[str, bool]:
 
 
 def read_text_preserving(path: str, limit: Optional[int] = None) -> Tuple[str, str, bool]:
-    """读文本，返回 (文本, 编码, 有BOM)。limit 只截分析用，回写请用无 limit 版本。"""
+    """读文本，返回 (文本, 编码, 有BOM)。limit 只截分析用，回写请用无 limit 版本。 / Reads text, returns (text, encoding, has_bom). limit truncates for analysis only; use the unlimited version for writeback."""
     enc, bom = detect_encoding(path)
     with open(path, "rb") as fh:
         raw = fh.read(limit) if limit else fh.read()
@@ -94,7 +95,7 @@ def read_text_preserving(path: str, limit: Optional[int] = None) -> Tuple[str, s
 
 
 def write_text_preserving(path: str, text: str, encoding: str, bom: bool) -> None:
-    """按原编码 + 原 BOM 回写，避免把 GBK 文件写成 UTF-8 造成乱码。"""
+    """按原编码 + 原 BOM 回写，避免把 GBK 文件写成 UTF-8 造成乱码。 / Writes back with the original encoding + BOM, avoiding mojibake from saving a GBK file as UTF-8."""
     if encoding == "utf-16":
         data = text.encode("utf-16")
     elif encoding == "utf-8-sig" or (encoding == "utf-8" and bom):
@@ -105,9 +106,9 @@ def write_text_preserving(path: str, text: str, encoding: str, bom: bool) -> Non
         fh.write(data)
 
 
-# ------------------------------------------------------------- 图像
+# ------------------------------------------------------------- 图像  / images
 
-def _hist_png(im, title: str = "颜色直方图") -> Optional[bytes]:
+def _hist_png(im, title: str = tr("颜色直方图")) -> Optional[bytes]:
     import numpy as np
     from PIL import Image, ImageDraw
     work = im.convert("RGB")
@@ -132,20 +133,20 @@ def _hist_png(im, title: str = "颜色直方图") -> Optional[bytes]:
 
 
 def image_deep(path: str) -> Dict[str, Any]:
-    """逐像素统计：尺寸/模式/通道极值/均值方差/直方图/主色/透明度/EXIF/动画帧。"""
+    """逐像素统计：尺寸/模式/通道极值/均值方差/直方图/主色/透明度/EXIF/动画帧。 / Per-pixel stats: size/mode/channel extrema/mean+variance/histogram/dominant colors/transparency/EXIF/animation frames."""
     from PIL import Image, ImageSequence
     import numpy as np
     sec: List[Tuple[str, str]] = []
     images: List[Tuple[str, bytes]] = []
     with Image.open(path) as im:
         im.load()
-        lines = ["格式: %s" % im.format, "尺寸: %d x %d px (%d 像素)"
+        lines = [tr("格式: %s") % im.format, tr("尺寸: %d x %d px (%d 像素)")
                  % (im.width, im.height, im.width * im.height),
-                 "模式: %s | 波段: %s" % (im.mode, " ".join(im.getbands())),
-                 "DPI: %s" % (im.info.get("dpi", "未标注"),)]
-        sec.append(("基本参数", "\n".join(lines)))
+                 tr("模式: %s | 波段: %s") % (im.mode, " ".join(im.getbands())),
+                 "DPI: %s" % (im.info.get("dpi", tr("未标注")),)]
+        sec.append((tr("基本参数"), "\n".join(lines)))
 
-        # 超大图统计降采样到 ~16M 像素，避免整图 RGBA 数组爆内存
+        # 超大图统计降采样到 ~16M 像素，避免整图 RGBA 数组爆内存  / huge images are downsampled to ~16M pixels for stats, so the full RGBA array never blows memory
         stat_im = im.convert("RGBA")
         cap = 16 * 1024 * 1024
         if stat_im.width * stat_im.height > cap:
@@ -158,70 +159,70 @@ def image_deep(path: str) -> Dict[str, Any]:
         arr = np.asarray(stat_im)
         ch_lines = []
         if sampled:
-            ch_lines.append("（原图 %dx%d，逐像素统计基于降采样 %dx%d）"
+            ch_lines.append(tr("（原图 %dx%d，逐像素统计基于降采样 %dx%d）")
                             % (im.width, im.height, stat_im.width, stat_im.height))
         bands = ["R", "G", "B", "A"]
         for i, name in enumerate(bands):
             col = arr[:, :, i].astype(float)
-            ch_lines.append("%s  最小=%d 最大=%d 均值=%.1f 标准差=%.1f 唯一值=%d"
+            ch_lines.append(tr("%s  最小=%d 最大=%d 均值=%.1f 标准差=%.1f 唯一值=%d")
                             % (name, col.min(), col.max(), col.mean(), col.std(),
                                len(np.unique(col))))
-        sec.append(("逐通道像素统计", "\n".join(ch_lines)))
+        sec.append((tr("逐通道像素统计"), "\n".join(ch_lines)))
 
         alpha = arr[:, :, 3]
         total = alpha.size
         opaque = int((alpha == 255).sum())
         transparent = int((alpha == 0).sum())
         semi = total - opaque - transparent
-        sec.append(("透明度", "\n".join([
-            "全不透明: %d (%.2f%%)" % (opaque, opaque * 100.0 / total),
-            "全透明:   %d (%.2f%%)" % (transparent, transparent * 100.0 / total),
-            "半透明:   %d (%.2f%%)" % (semi, semi * 100.0 / total)])))
+        sec.append((tr("透明度"), "\n".join([
+            tr("全不透明: %d (%.2f%%)") % (opaque, opaque * 100.0 / total),
+            tr("全透明:   %d (%.2f%%)") % (transparent, transparent * 100.0 / total),
+            tr("半透明:   %d (%.2f%%)") % (semi, semi * 100.0 / total)])))
 
-        # 主色：缩到 64x64 后量化取前 8 色
+        # 主色：缩到 64x64 后量化取前 8 色  / dominant colors: shrink to 64x64, quantize, take the top 8
         small = im.convert("RGB").resize((64, 64))
         q = small.quantize(colors=8, method=Image.Quantize.MEDIANCUT).convert("RGB")
         counter = collections.Counter(q.get_flattened_data())
         dom = ["#%02x%02x%02x  %d px (%.1f%%)" % (r, g, b, n, n * 100.0 / 4096)
                for (r, g, b), n in counter.most_common(8)]
-        sec.append(("主色调（8 色量化）", "\n".join(dom)))
+        sec.append((tr("主色调（8 色量化）"), "\n".join(dom)))
 
         exif = im.getexif()
         if exif:
-            names = {271: "相机厂商", 272: "型号", 306: "修改时间", 274: "方向",
-                     33437: "光圈", 33434: "曝光", 34855: "ISO", 37386: "焦距"}
+            names = {271: tr("相机厂商"), 272: tr("型号"), 306: tr("修改时间"), 274: tr("方向"),
+                     33437: tr("光圈"), 33434: tr("曝光"), 34855: "ISO", 37386: tr("焦距")}
             ev = ["%s: %s" % (names.get(k, str(k)), str(v)[:80])
                   for k, v in exif.items() if k in names]
             if ev:
                 sec.append(("EXIF", "\n".join(ev)))
         icc = im.info.get("icc_profile")
         if icc:
-            sec.append(("色彩配置", "ICC profile %d 字节" % len(icc)))
+            sec.append((tr("色彩配置"), tr("ICC profile %d 字节") % len(icc)))
 
         frames = getattr(im, "n_frames", 1)
         if frames > 1:
             delays = []
             for fr in ImageSequence.Iterator(im):
                 delays.append(fr.info.get("duration", 0))
-            sec.append(("动画", "%d 帧 | 帧延迟: %s" %
+            sec.append((tr("动画"), tr("%d 帧 | 帧延迟: %s") %
                         (frames, ", ".join(str(x) for x in delays[:12]))))
 
         png = _hist_png(im)
         if png:
-            images.append(("颜色直方图", png))
-        # 缩略图（宽度 <= 640）——大图避免整块塞进预览
+            images.append((tr("颜色直方图"), png))
+        # 缩略图（宽度 <= 640）——大图避免整块塞进预览  / thumbnail (width <= 640) — big images avoid being crammed whole into the preview
         thumb = im.convert("RGBA")
         thumb.thumbnail((640, 480))
         buf = io.BytesIO()
         thumb.save(buf, "PNG")
-        images.append(("缩略图", buf.getvalue()))
+        images.append((tr("缩略图"), buf.getvalue()))
 
-    return {"kind": "image", "label": "图像", "summary": "%dx%d %s"
+    return {"kind": "image", "label": tr("图像"), "summary": "%dx%d %s"
             % (thumb.width, thumb.height, os.path.basename(path)),
             "sections": sec, "images": images}
 
 
-# ------------------------------------------------------------- 文本
+# ------------------------------------------------------------- 文本  / text
 
 def _structure_summary(text: str) -> str:
     stripped = text.lstrip()
@@ -231,28 +232,28 @@ def _structure_summary(text: str) -> str:
             obj = json.loads(text)
             def shape(o, depth=0):
                 if isinstance(o, dict):
-                    return "对象(%d 键): %s" % (len(o), ", ".join(list(o)[:10]))
+                    return tr("对象(%d 键): %s") % (len(o), ", ".join(list(o)[:10]))
                 if isinstance(o, list):
-                    return "数组(%d 项)%s" % (len(o),
-                        " 元素类型: " + type(o[0]).__name__ if o else "")
+                    return tr("数组(%d 项)%s") % (len(o),
+                        tr(" 元素类型: ") + type(o[0]).__name__ if o else "")
                 return type(o).__name__ + ": " + str(o)[:60]
-            return "JSON 有效\n" + shape(obj)
+            return tr("JSON 有效\n") + shape(obj)
         except Exception as exc:
-            return "JSON 解析失败: %s" % str(exc)[:80]
+            return tr("JSON 解析失败: %s") % str(exc)[:80]
     if stripped.startswith("<"):
         import xml.etree.ElementTree as ET
         try:
             root = ET.fromstring(text)
             tags = collections.Counter(e.tag.split("}")[-1] for e in root.iter())
-            return "XML 根: %s\n节点总数: %d\n标签分布: %s" % (
+            return tr("XML 根: %s\n节点总数: %d\n标签分布: %s") % (
                 root.tag, sum(tags.values()),
                 ", ".join("%s x%d" % (t, n) for t, n in tags.most_common(10)))
         except Exception as exc:
-            return "XML 解析失败: %s" % str(exc)[:80]
+            return tr("XML 解析失败: %s") % str(exc)[:80]
     if "," in text and "\n" in text:
         head = text.splitlines()[0]
-        return "疑似 CSV/TSV，首行 %d 列: %s" % (len(head.split(",")), head[:120])
-    return "未识别结构化格式，按纯文本展示"
+        return tr("疑似 CSV/TSV，首行 %d 列: %s") % (len(head.split(",")), head[:120])
+    return tr("未识别结构化格式，按纯文本展示")
 
 
 def text_deep(path: str, text_limit: int = 512 * 1024) -> Dict[str, Any]:
@@ -266,27 +267,27 @@ def text_deep(path: str, text_limit: int = 512 * 1024) -> Dict[str, Any]:
     words = len(re.findall(r"[A-Za-z]+", text))
     digits = len(re.findall(r"\d+", text))
     sec = [
-        ("编码与格式", "编码: %s%s\n换行: CRLF %d / LF %d\n文件大小: %d 字节"
-         % (enc, " (含 BOM)" if bom else "", crlf, lf, os.path.getsize(path))),
-        ("内容统计", "行数: %d\n字符数: %d\n汉字: %d\n英文词: %d\n数字串: %d\n非空行: %d"
+        (tr("编码与格式"), tr("编码: %s%s\n换行: CRLF %d / LF %d\n文件大小: %d 字节")
+         % (enc, tr(" (含 BOM)") if bom else "", crlf, lf, os.path.getsize(path))),
+        (tr("内容统计"), tr("行数: %d\n字符数: %d\n汉字: %d\n英文词: %d\n数字串: %d\n非空行: %d")
          % (len(lines), len(text), han, words, digits,
             len([l for l in lines if l.strip()]))),
-        ("结构识别", _structure_summary(text)),
+        (tr("结构识别"), _structure_summary(text)),
     ]
-    # 行号预览（前 40 行）
+    # 行号预览（前 40 行）  / line-numbered preview (first 40 lines)
     numbered = "\n".join("%4d | %s" % (i + 1, l) for i, l in enumerate(lines[:40]))
     if len(lines) > 40:
-        numbered += "\n... 共 %d 行（编辑区显示全文）" % len(lines)
-    sec.append(("带行号预览", numbered))
-    return {"kind": "text", "label": "文本", "summary": "%s · %d 行 · %s"
+        numbered += tr("\n... 共 %d 行（编辑区显示全文）") % len(lines)
+    sec.append((tr("带行号预览"), numbered))
+    return {"kind": "text", "label": tr("文本"), "summary": tr("%s · %d 行 · %s")
             % (os.path.basename(path), len(lines), enc),
             "sections": sec, "images": [], "text": text,
             "editable": True, "encoding": enc, "bom": bom}
 
 
-# ------------------------------------------------------------- 音频
+# ------------------------------------------------------------- 音频  / audio
 
-def _spectrum_png(samples: List[int], rate: int, title: str = "频谱") -> Optional[bytes]:
+def _spectrum_png(samples: List[int], rate: int, title: str = tr("频谱")) -> Optional[bytes]:
     import numpy as np
     from PIL import Image, ImageDraw
     try:
@@ -315,11 +316,11 @@ def _spectrum_png(samples: List[int], rate: int, title: str = "频谱") -> Optio
 
 
 def audio_deep(path: str) -> Dict[str, Any]:
-    """WAV：逐声道波形 + RMS/峰值/DC/削波 + 静音段 + 频谱；其他格式尽力走 ffmpeg。"""
+    """WAV：逐声道波形 + RMS/峰值/DC/削波 + 静音段 + 频谱；其他格式尽力走 ffmpeg。 / WAV: per-channel waveform + RMS/peak/DC/clipping + silence spans + spectrum; other formats best-effort via ffmpeg."""
     ext = os.path.splitext(path)[1].lower()
     if ext == ".wav":
         return _wav_deep(path)
-    # 非 WAV：ffmpeg 元信息 + 解码成临时 PCM WAV，复用 _wav_deep 的波形/频谱/声道统计
+    # 非 WAV：ffmpeg 元信息 + 解码成临时 PCM WAV，复用 _wav_deep 的波形/频谱/声道统计  / non-WAV: ffmpeg metadata + decode to a temp PCM WAV, reusing _wav_deep's waveform/spectrum/channel stats
     sec: List[Tuple[str, str]] = []
     images: List[Tuple[str, bytes]] = []
     tmp = None
@@ -333,11 +334,11 @@ def audio_deep(path: str) -> Dict[str, Any]:
                       if "Duration:" in l or "Stream #" in l or "Metadata:" in l
                       or "major_brand" in l]
         if meta_lines:
-            sec.append(("流信息", "\n".join(meta_lines[:20])))
+            sec.append((tr("流信息"), "\n".join(meta_lines[:20])))
         import tempfile
         fd, tmp = tempfile.mkstemp(suffix=".wav", prefix="inspect-audio-")
         os.close(fd)
-        # 限制解码 60 秒 / 16kHz 单声道，避免大文件爆内存
+        # 限制解码 60 秒 / 16kHz 单声道，避免大文件爆内存  / decode capped at 60 s / 16 kHz mono to keep big files from blowing memory
         subprocess.run([exe, "-v", "error", "-y", "-t", "60", "-i", path,
                         "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", tmp],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
@@ -346,16 +347,16 @@ def audio_deep(path: str) -> Dict[str, Any]:
             sec.extend(deep["sections"])
             images.extend(deep["images"])
         else:
-            sec.append(("提示", "音频解码无有效数据（源文件可能是占位/损坏）"))
+            sec.append((tr("提示"), tr("音频解码无有效数据（源文件可能是占位/损坏）")))
     except Exception as exc:
-        sec.append(("ffmpeg", "探测失败: %s" % str(exc)[:100]))
+        sec.append(("ffmpeg", tr("探测失败: %s") % str(exc)[:100]))
     finally:
         if tmp:
             try:
                 os.remove(tmp)
             except OSError:
                 pass
-    return {"kind": "audio", "label": "音频", "summary": os.path.basename(path),
+    return {"kind": "audio", "label": tr("音频"), "summary": os.path.basename(path),
             "sections": sec, "images": images}
 
 
@@ -365,12 +366,12 @@ def _wav_deep(path: str) -> Dict[str, Any]:
     with wave.open(path, "rb") as wf:
         n, ch, rate, sw = (wf.getnframes(), wf.getnchannels(),
                            wf.getframerate(), wf.getsampwidth())
-        raw = wf.readframes(min(n, rate * 60))  # 最多 60 秒
-    sec = [("格式", "采样率: %d Hz\n声道: %d\n位深: %d bit\n帧数: %d\n时长: %.3f 秒"
+        raw = wf.readframes(min(n, rate * 60))  # 最多 60 秒 / up to 60 seconds
+    sec = [(tr("格式"), tr("采样率: %d Hz\n声道: %d\n位深: %d bit\n帧数: %d\n时长: %.3f 秒")
             % (rate, ch, sw * 8, n, n / float(rate) if rate else 0))]
     if sw != 2 or not raw:
-        sec.append(("采样", "位深非 16bit 或空数据，跳过逐样本统计"))
-        return {"kind": "audio", "label": "音频", "summary": os.path.basename(path),
+        sec.append((tr("采样"), tr("位深非 16bit 或空数据，跳过逐样本统计")))
+        return {"kind": "audio", "label": tr("音频"), "summary": os.path.basename(path),
                 "sections": sec, "images": []}
     arr = np.frombuffer(raw, dtype="<i2").astype(float)
     if ch > 1:
@@ -384,11 +385,11 @@ def _wav_deep(path: str) -> Dict[str, Any]:
         rms = float(np.sqrt(np.mean(col ** 2))) if col.size else 0.0
         dc = float(col.mean()) if col.size else 0.0
         clip = int((np.abs(col) >= 32767).sum())
-        stats.append("声道 %d: 峰值=%d (%.1f dBFS) RMS=%.1f DC偏移=%.1f 削波=%d"
+        stats.append(tr("声道 %d: 峰值=%d (%.1f dBFS) RMS=%.1f DC偏移=%.1f 削波=%d")
                      % (i + 1, peak, 20 * math.log10(max(1, peak) / 32768.0),
                         rms, dc, clip))
-    sec.append(("逐声道统计", "\n".join(stats)))
-    # 静音段（RMS 窗口低于 -50 dBFS 且连续 > 0.2 秒）
+    sec.append((tr("逐声道统计"), "\n".join(stats)))
+    # 静音段（RMS 窗口低于 -50 dBFS 且连续 > 0.2 秒）  / silence spans (RMS window below -50 dBFS and continuous for > 0.2 s)
     win = max(1, rate // 10)
     mono = arr.mean(axis=1)
     windows = [float(np.sqrt(np.mean(mono[i:i + win] ** 2)))
@@ -405,9 +406,9 @@ def _wav_deep(path: str) -> Dict[str, Any]:
             prev = j
         if prev - start >= 2:
             segs.append("%.2f-%.2fs" % (start * 0.1, (prev + 1) * 0.1))
-    sec.append(("静音段", ", ".join(segs[:20]) if segs else "未检出 >0.2s 的静音段"))
+    sec.append((tr("静音段"), ", ".join(segs[:20]) if segs else tr("未检出 >0.2s 的静音段")))
 
-    # 多声道波形图：每声道一条带
+    # 多声道波形图：每声道一条带  / multi-channel waveform: one band per channel
     W, PH, PAD = 640, 110, 8
     canvas = Image.new("RGB", (W, PH * ch), (250, 250, 252))
     d = ImageDraw.Draw(canvas)
@@ -425,20 +426,20 @@ def _wav_deep(path: str) -> Dict[str, Any]:
             y2 = y0 + PH // 2 - lo / 32768.0 * (PH // 2 - 8)
             d.line([(PAD + x, max(y0, y1)), (PAD + x, min(y0 + PH - 1, y2))],
                    fill=(43, 108, 176))
-        d.text((4, y0 + 2), "声道 %d" % (i + 1), fill=(40, 40, 48))
+        d.text((4, y0 + 2), tr("声道 %d") % (i + 1), fill=(40, 40, 48))
     buf = io.BytesIO()
     canvas.save(buf, "PNG")
-    images: List[Tuple[str, bytes]] = [("波形", buf.getvalue())]
+    images: List[Tuple[str, bytes]] = [(tr("波形"), buf.getvalue())]
     sp = _spectrum_png(mono.astype(int).tolist(), rate)
     if sp:
-        images.append(("频谱", sp))
-    return {"kind": "audio", "label": "音频",
-            "summary": "%s · %d 声道 · %d Hz · %.2fs"
+        images.append((tr("频谱"), sp))
+    return {"kind": "audio", "label": tr("音频"),
+            "summary": tr("%s · %d 声道 · %d Hz · %.2fs")
             % (os.path.basename(path), ch, rate, n / float(rate) if rate else 0),
             "sections": sec, "images": images}
 
 
-# ------------------------------------------------------------- 视频
+# ------------------------------------------------------------- 视频  / video
 
 def _ffmpeg() -> Optional[str]:
     try:
@@ -451,7 +452,7 @@ def _ffmpeg() -> Optional[str]:
 def _video_meta(path: str) -> List[Tuple[str, str]]:
     exe = _ffmpeg()
     if not exe:
-        return [("提示", "未安装 imageio-ffmpeg，无法读取流元数据")]
+        return [(tr("提示"), tr("未安装 imageio-ffmpeg，无法读取流元数据"))]
     import subprocess
     p = subprocess.run([exe, "-hide_banner", "-i", path],
                        capture_output=True, text=True, timeout=20)
@@ -464,30 +465,30 @@ def _video_meta(path: str) -> List[Tuple[str, str]]:
             out.append("  " + s)
     sec = []
     if out:
-        sec.append(("流元数据", "\n".join(out[:24])))
-        # 结构化解析：分辨率 / 帧率 / 编码 / 码率 / 音频流
+        sec.append((tr("流元数据"), "\n".join(out[:24])))
+        # 结构化解析：分辨率 / 帧率 / 编码 / 码率 / 音频流  / structured parsing: resolution / frame rate / codec / bitrate / audio stream
         joined = "\n".join(out)
         def grab(pat):
             m = re.search(pat, joined)
-            return m.group(1) if m else "未知"
+            return m.group(1) if m else tr("未知")
         vm = re.search(r"(\d{2,5})x(\d{2,5})", joined)
         fps = grab(r"([\d.]+)\s*fps")
         dur = grab(r"Duration:\s*([\d:.]+)")
         vcodec = grab(r"Video:\s*([\w]+)")
         acodec = grab(r"Audio:\s*([\w]+)")
         rate = grab(r"Audio:.*?([\d]+)\s*Hz")
-        fields = ["分辨率: %s" % ("%sx%s" % vm.groups() if vm else "未知"),
-                  "帧率: %s fps" % fps, "时长: %s" % dur,
-                  "视频编码: %s" % vcodec, "音频编码: %s" % acodec,
-                  "音频采样率: %s Hz" % rate]
-        sec.insert(0, ("关键参数", "\n".join(fields)))
+        fields = [tr("分辨率: %s") % ("%sx%s" % vm.groups() if vm else tr("未知")),
+                  tr("帧率: %s fps") % fps, tr("时长: %s") % dur,
+                  tr("视频编码: %s") % vcodec, tr("音频编码: %s") % acodec,
+                  tr("音频采样率: %s Hz") % rate]
+        sec.insert(0, (tr("关键参数"), "\n".join(fields)))
     else:
-        sec.append(("提示", "无法解析流信息"))
+        sec.append((tr("提示"), tr("无法解析流信息")))
     return sec
 
 
 def _extract_frames(path: str, count: int = 4) -> Optional[bytes]:
-    """均匀抽 count 帧，拼成一张缩略图带（首/1/3/2/3/末）。"""
+    """均匀抽 count 帧，拼成一张缩略图带（首/1/3/2/3/末）。 / Samples count frames evenly into one thumbnail strip (first/1/3/2/3/last)."""
     from PIL import Image, ImageDraw
     exe = _ffmpeg()
     if not exe:
@@ -528,10 +529,10 @@ def video_deep(path: str) -> Dict[str, Any]:
     images: List[Tuple[str, bytes]] = []
     strip = _extract_frames(path)
     if strip:
-        images.append(("多帧缩略图 (0/1/2/3 秒)", strip))
+        images.append((tr("多帧缩略图 (0/1/2/3 秒)"), strip))
     else:
-        sec.append(("抽帧", "首帧抽取失败（文件可能损坏或编码不支持）"))
-    return {"kind": "video", "label": "视频", "summary": os.path.basename(path),
+        sec.append((tr("抽帧"), tr("首帧抽取失败（文件可能损坏或编码不支持）")))
+    return {"kind": "video", "label": tr("视频"), "summary": os.path.basename(path),
             "sections": sec, "images": images}
 
 
@@ -545,7 +546,7 @@ def mesh_deep(path: str) -> Dict[str, Any]:
     zs = [v[2] for v in m.vertices]
     dims = (round(max(xs) - min(xs), 4), round(max(ys) - min(ys), 4),
             round(max(zs) - min(zs), 4)) if xs else (0, 0, 0)
-    # 边集 / 欧拉特征 / 连通分量
+    # 边集 / 欧拉特征 / 连通分量  / edge set / Euler characteristic / connected components
     edges = set()
     for a, b, c in m.faces:
         for u, v in ((a, b), (b, c), (c, a)):
@@ -569,7 +570,7 @@ def mesh_deep(path: str) -> Dict[str, Any]:
                 if v not in seen:
                     seen.add(v)
                     stack.append(v)
-    # 面积 / 体积（散度定理）
+    # 面积 / 体积（散度定理）  / area / volume (divergence theorem)
     area = 0.0
     volume = 0.0
     degenerate = 0
@@ -584,28 +585,28 @@ def mesh_deep(path: str) -> Dict[str, Any]:
         area += 0.5 * math.sqrt(nx * nx + ny * ny + nz * nz)
         volume += (p[0] * nx + p[1] * ny + p[2] * nz) / 6.0
     sec = [
-        ("拓扑", "顶点: %d\n三角面: %d\n边: %d\n欧拉特征 V-E+F: %d\n连通分量: %d\n退化面: %d"
+        (tr("拓扑"), tr("顶点: %d\n三角面: %d\n边: %d\n欧拉特征 V-E+F: %d\n连通分量: %d\n退化面: %d")
          % (V, F, E, V - E + F, comps, degenerate)),
-        ("几何", "包围盒: [%s, %s, %s] - [%s, %s, %s]\n尺寸: %.4f x %.4f x %.4f\n表面积: %.6f\n有向体积: %.6f"
+        (tr("几何"), tr("包围盒: [%s, %s, %s] - [%s, %s, %s]\n尺寸: %.4f x %.4f x %.4f\n表面积: %.6f\n有向体积: %.6f")
          % (round(min(xs), 4) if xs else 0, round(min(ys), 4) if ys else 0,
             round(min(zs), 4) if zs else 0,
             round(max(xs), 4) if xs else 0, round(max(ys), 4) if ys else 0,
             round(max(zs), 4) if zs else 0,
             dims[0], dims[1], dims[2], area, volume)),
-        ("属性", "顶点色: %s\n模型名: %s"
-         % ("有 (%d 组)" % len(m.colors) if m.colors else "无", m.name)),
-        ("顶点样本", "\n".join("v%d: (%.4f, %.4f, %.4f)%s"
+        (tr("属性"), tr("顶点色: %s\n模型名: %s")
+         % (tr("有 (%d 组)") % len(m.colors) if m.colors else tr("无"), m.name)),
+        (tr("顶点样本"), "\n".join("v%d: (%.4f, %.4f, %.4f)%s"
                             % (i, v[0], v[1], v[2],
                                "  color=%s" % (m.colors[i],) if m.colors and i < len(m.colors) else "")
                             for i, v in enumerate(m.vertices[:8]))),
-        ("面样本", "\n".join("f%d: (%d, %d, %d)" % (i, *f)
+        (tr("面样本"), "\n".join("f%d: (%d, %d, %d)" % (i, *f)
                           for i, f in enumerate(m.faces[:8]))),
     ]
-    # 线框投影 PNG（简单正交投影 + 画家算法）
+    # 线框投影 PNG（简单正交投影 + 画家算法）  / wireframe projection PNG (simple orthographic projection + painter's algorithm)
     img = _mesh_wireframe(m)
-    images = [("线框投影", img)] if img else []
-    return {"kind": "mesh", "label": "3D 模型",
-            "summary": "%s · %d 顶点 / %d 面" % (os.path.basename(path), V, F),
+    images = [(tr("线框投影"), img)] if img else []
+    return {"kind": "mesh", "label": tr("3D 模型"),
+            "summary": tr("%s · %d 顶点 / %d 面") % (os.path.basename(path), V, F),
             "sections": sec, "images": images}
 
 
@@ -638,7 +639,7 @@ def _png(im) -> bytes:
     return buf.getvalue()
 
 
-# ------------------------------------------------------------- 归档
+# ------------------------------------------------------------- 归档  / archives
 
 def archive_deep(path: str) -> Dict[str, Any]:
     sec: List[Tuple[str, str]] = []
@@ -653,64 +654,64 @@ def archive_deep(path: str) -> Dict[str, Any]:
                     for i in infos]
             total_raw = sum(i.file_size for i in infos)
             total_z = sum(i.compress_size for i in infos)
-            sec.append(("归档概况", "条目: %d\n原始合计: %d B\n压缩合计: %d B\n压缩率: %.1f%%\n格式: ZIP"
+            sec.append((tr("归档概况"), tr("条目: %d\n原始合计: %d B\n压缩合计: %d B\n压缩率: %.1f%%\n格式: ZIP")
                         % (len(infos), total_raw, total_z,
                            (1 - total_z / float(total_raw)) * 100 if total_raw else 0)))
             dirs = sorted(set(i.filename.rsplit("/", 1)[0] for i in infos if "/" in i.filename))
-            sec.append(("目录树", "\n".join(dirs[:40]) or "(无子目录)"))
-            sec.append(("条目明细（前 60）", "\n".join(rows[:60]) or "(空)"))
-            by_ext = collections.Counter(os.path.splitext(i.filename)[1].lower() or "(无扩展名)"
+            sec.append((tr("目录树"), "\n".join(dirs[:40]) or tr("(无子目录)")))
+            sec.append((tr("条目明细（前 60）"), "\n".join(rows[:60]) or tr("(空)")))
+            by_ext = collections.Counter(os.path.splitext(i.filename)[1].lower() or tr("(无扩展名)")
                                          for i in infos if not i.is_dir())
-            sec.append(("类型分布", ", ".join("%s x%d" % (k, v) for k, v in by_ext.most_common(15))))
+            sec.append((tr("类型分布"), ", ".join("%s x%d" % (k, v) for k, v in by_ext.most_common(15))))
     elif ext in (".tar", ".tgz", ".gz"):
         import tarfile
         try:
             with tarfile.open(path, "r:*") as tf:
                 members = tf.getmembers()
-                sec.append(("归档概况", "格式: tar\n条目: %d" % len(members)))
-                sec.append(("条目明细（前 60）", "\n".join(
+                sec.append((tr("归档概况"), tr("格式: tar\n条目: %d") % len(members)))
+                sec.append((tr("条目明细（前 60）"), "\n".join(
                     "%s | %d B | %s" % (m.name, m.size, "dir" if m.isdir() else "file")
                     for m in members[:60])))
         except tarfile.TarError:
-            # 纯 gzip 单文件
+            # 纯 gzip 单文件  / plain gzip single file
             import gzip
             with gzip.open(path, "rb") as fh:
                 first = fh.read(256)
-            sec.append(("归档概况", "格式: gzip 单文件\n头部预览: %r" % first[:80]))
+            sec.append((tr("归档概况"), tr("格式: gzip 单文件\n头部预览: %r") % first[:80]))
     else:
-        sec.append(("提示", "未内建解析器（%s），仅显示魔数识别" % ext))
-    return {"kind": "archive", "label": "归档", "summary": os.path.basename(path),
+        sec.append((tr("提示"), tr("未内建解析器（%s），仅显示魔数识别") % ext))
+    return {"kind": "archive", "label": tr("归档"), "summary": os.path.basename(path),
             "sections": sec, "images": []}
 
 
 # ------------------------------------------------------------- Office
 
 def office_deep(path: str) -> Dict[str, Any]:
-    """在 office_summary 基础上深挖 OOXML 包：核心属性/样式/字体/媒体/关系/批注/修订。"""
+    """在 office_summary 基础上深挖 OOXML 包：核心属性/样式/字体/媒体/关系/批注/修订。 / Digs deeper into OOXML packages on top of office_summary: core properties/styles/fonts/media/relationships/comments/revisions."""
     from .tools import office_summary
     base = office_summary(path)
     sec: List[Tuple[str, str]] = []
-    sec.append(("内容摘要", "\n".join("%s: %s" % (k, str(v)[:400])
+    sec.append((tr("内容摘要"), "\n".join("%s: %s" % (k, str(v)[:400])
                                   for k, v in base.items() if k != "path")))
     if os.path.splitext(path)[1].lower() in (".docx", ".xlsx", ".pptx"):
         import xml.etree.ElementTree as ET
         with zipfile.ZipFile(path) as zf:
             names = zf.namelist()
-            sec.append(("包结构", "部件总数: %d\n%s" %
+            sec.append((tr("包结构"), tr("部件总数: %d\n%s") %
                         (len(names), "\n".join(names[:40]))))
-            # 核心属性
+            # 核心属性  / core properties
             try:
                 core = ET.fromstring(zf.read("docProps/core.xml"))
                 props = [(e.tag.split("}")[-1], e.text) for e in core if e.text]
-                sec.append(("核心属性", "\n".join("%s: %s" % (k, v[:120]) for k, v in props)))
+                sec.append((tr("核心属性"), "\n".join("%s: %s" % (k, v[:120]) for k, v in props)))
             except Exception:
                 pass
-            # 样式 / 字体 / 媒体 / 批注 / 修订
+            # 样式 / 字体 / 媒体 / 批注 / 修订  / styles / fonts / media / comments / revisions
             styles = [n for n in names if n.endswith("styles.xml")]
             media = [n for n in names if "/media/" in n]
             comments = [n for n in names if "comment" in n.lower()]
             embeds = [n for n in names if "/embeddings/" in n]
-            sec.append(("资源", "样式表: %d\n媒体文件: %d\n批注部件: %d\n嵌入对象: %d\n%s"
+            sec.append((tr("资源"), tr("样式表: %d\n媒体文件: %d\n批注部件: %d\n嵌入对象: %d\n%s")
                         % (len(styles), len(media), len(comments), len(embeds),
                            "\n".join(media[:12]))))
             if styles:
@@ -722,33 +723,33 @@ def office_deep(path: str) -> Dict[str, Any]:
                         for e in f:
                             if e.tag.endswith("name") and e.get("{*}val"):
                                 named.add(e.get("{*}val"))
-                    sec.append(("字体", "定义字体数: %d\n%s"
+                    sec.append((tr("字体"), tr("定义字体数: %d\n%s")
                                 % (len(fonts), ", ".join(sorted(named)[:20]))))
                 except Exception:
                     pass
-            # 修订标记（Word）
+            # 修订标记（Word）  / revision marks (Word)
             try:
                 doc = zf.read("word/document.xml")
                 ins = doc.count(b"<w:ins ")
                 dele = doc.count(b"<w:del ")
-                sec.append(("修订", "插入标记: %d\n删除标记: %d" % (ins, dele)))
+                sec.append((tr("修订"), tr("插入标记: %d\n删除标记: %d") % (ins, dele)))
             except Exception:
                 pass
-    return {"kind": "office", "label": "Office 文档",
+    return {"kind": "office", "label": tr("Office 文档"),
             "summary": os.path.basename(path), "sections": sec, "images": []}
 
 
-# ------------------------------------------------------------- 二进制
+# ------------------------------------------------------------- 二进制  / binary
 
 _MAGIC = [
-    (b"\x89PNG\r\n\x1a\n", "PNG 图像"),
-    (b"\xff\xd8\xff", "JPEG 图像"),
-    (b"GIF87a", "GIF 图像"), (b"GIF89a", "GIF 图像"),
-    (b"BM", "BMP 图像"), (b"RIFF", "RIFF 容器 (WAV/AVI/WebP)"),
-    (b"PK\x03\x04", "ZIP/Office/3MF 包"), (b"%PDF-", "PDF 文档"),
-    (b"\x7fELF", "ELF 可执行文件"), (b"MZ", "Windows PE 可执行文件"),
-    (b"\x00asm", "WebAssembly"), (b"OggS", "Ogg 容器"),
-    (b"ID3", "MP3 (ID3v2)"), (b"fLaC", "FLAC 音频"),
+    (b"\x89PNG\r\n\x1a\n", tr("PNG 图像")),
+    (b"\xff\xd8\xff", tr("JPEG 图像")),
+    (b"GIF87a", tr("GIF 图像")), (b"GIF89a", tr("GIF 图像")),
+    (b"BM", tr("BMP 图像")), (b"RIFF", tr("RIFF 容器 (WAV/AVI/WebP)")),
+    (b"PK\x03\x04", tr("ZIP/Office/3MF 包")), (b"%PDF-", tr("PDF 文档")),
+    (b"\x7fELF", tr("ELF 可执行文件")), (b"MZ", tr("Windows PE 可执行文件")),
+    (b"\x00asm", "WebAssembly"), (b"OggS", tr("Ogg 容器")),
+    (b"ID3", "MP3 (ID3v2)"), (b"fLaC", tr("FLAC 音频")),
     (b"glTF", "glTF 2.0 GLB"),
 ]
 
@@ -757,14 +758,14 @@ def binary_deep(path: str, hex_limit: int = 8192) -> Dict[str, Any]:
     sec: List[Tuple[str, str]] = []
     with open(path, "rb") as fh:
         head = fh.read(hex_limit)
-    magic = "未识别"
+    magic = tr("未识别")
     for sig, name in _MAGIC:
         if head.startswith(sig):
             magic = name
             break
-    sec.append(("魔数识别", "%s\n前 16 字节: %s" %
+    sec.append((tr("魔数识别"), tr("%s\n前 16 字节: %s") %
                 (magic, " ".join("%02x" % b for b in head[:16]))))
-    # 字节熵（全文件流式）
+    # 字节熵（全文件流式）  / byte entropy (streamed over the whole file)
     counts = [0] * 256
     total = 0
     with open(path, "rb") as fh:
@@ -774,14 +775,14 @@ def binary_deep(path: str, hex_limit: int = 8192) -> Dict[str, Any]:
                 counts[b] += n
     entropy = -sum((c / total) * math.log2(c / total)
                    for c in counts if c) if total else 0
-    sec.append(("信息熵", "%.4f bit/byte（接近 8 说明已压缩或加密）\n总字节: %d"
+    sec.append((tr("信息熵"), tr("%.4f bit/byte（接近 8 说明已压缩或加密）\n总字节: %d")
                 % (entropy, total)))
-    # 可打印字符串（ASCII >= 4；UTF-16LE >= 4 字符）
+    # 可打印字符串（ASCII >= 4；UTF-16LE >= 4 字符）  / printable strings (ASCII >= 4; UTF-16LE >= 4 chars)
     ascii_strings = re.findall(rb"[\x20-\x7e]{4,}", head)
     u16 = re.findall(rb"(?:[\x20-\x7e]\x00){4,}", head)
-    sec.append(("可打印字符串", "ASCII (>=4): %s\nUTF-16LE: %s" %
-                (", ".join(repr(s.decode("ascii")) for s in ascii_strings[:20]) or "(无)",
-                 ", ".join(repr(s.decode("utf-16le")) for s in u16[:12]) or "(无)")))
+    sec.append((tr("可打印字符串"), "ASCII (>=4): %s\nUTF-16LE: %s" %
+                (", ".join(repr(s.decode("ascii")) for s in ascii_strings[:20]) or tr("(无)"),
+                 ", ".join(repr(s.decode("utf-16le")) for s in u16[:12]) or tr("(无)"))))
     # hexdump
     lines = []
     for off in range(0, min(len(head), 4096), 16):
@@ -790,18 +791,18 @@ def binary_deep(path: str, hex_limit: int = 8192) -> Dict[str, Any]:
         asc = "".join(chr(b) if 32 <= b < 127 else "." for b in block)
         lines.append("%08x  %s  |%s|" % (off, hx, asc))
     if total > 4096:
-        lines.append("... 仅显示前 4096 字节（共 %d）" % total)
-    sec.append(("Hex 转储", "\n".join(lines)))
-    return {"kind": "binary", "label": "二进制",
-            "summary": "%s · %d 字节 · 熵 %.2f" % (os.path.basename(path), total, entropy),
+        lines.append(tr("... 仅显示前 4096 字节（共 %d）") % total)
+    sec.append((tr("Hex 转储"), "\n".join(lines)))
+    return {"kind": "binary", "label": tr("二进制"),
+            "summary": tr("%s · %d 字节 · 熵 %.2f") % (os.path.basename(path), total, entropy),
             "sections": sec, "images": [], "text": "\n".join(l for _, l in sec),
             "editable": False}
 
 
-# ------------------------------------------------------------- 统一入口
+# ------------------------------------------------------------- 统一入口  / unified entry
 
 def inspect_file(path: str, text_limit: int = 512 * 1024) -> Dict[str, Any]:
-    """按扩展名 + fileobj 探测分发到对应深度分析器，任何异常降级为二进制。"""
+    """按扩展名 + fileobj 探测分发到对应深度分析器，任何异常降级为二进制。 / Dispatches by extension + fileobj detection to the matching deep analyzer; any exception degrades to binary."""
     ext = os.path.splitext(path)[1].lower()
     if ext in IMG_EXT:
         fn = image_deep
@@ -827,7 +828,7 @@ def inspect_file(path: str, text_limit: int = 512 * 1024) -> Dict[str, Any]:
         result = fn(path)
     except Exception as exc:
         result = binary_deep(path)
-        result["sections"].insert(0, ("分析降级", "%s: %s" % (fn.__name__, str(exc)[:120])))
+        result["sections"].insert(0, (tr("分析降级"), "%s: %s" % (fn.__name__, str(exc)[:120])))
     result["meta"] = _file_meta(path)
     result.setdefault("text", None)
     result.setdefault("editable", False)

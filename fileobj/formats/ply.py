@@ -1,7 +1,7 @@
-"""Stanford PLY 模型 格式转换器（单一格式模块）。
+"""Stanford PLY 模型 格式转换器（单一格式模块）。  / Stanford PLY model format converter (single-format module).  / Stanford PLY model format converter (single-format module).
 
-ascii 版存文本行；binary 版头文本 + 体 base64。都保留原字节，往返逐字节可逆；
-meta 里给出元素/属性视图（顶点数、面数、是否有顶点色）。
+ascii 版存文本行；binary 版头文本 + 体 base64。都保留原字节，往返逐字节可逆；  / ascii stores text lines; binary stores header text + body base64. Raw bytes preserved, byte-reversible roundtrip;  / ascii stores text lines; binary stores header text + body base64. Raw bytes preserved, byte-reversible roundtrip;
+meta 里给出元素/属性视图（顶点数、面数、是否有顶点色）。  / meta gives an element/property view (vertex count, face count, vertex colors or not).  / meta gives an element/property view (vertex count, face count, vertex colors or not).
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from ._common import (
 )
 
 class PlyHandler(Handler):
-    """PLY：ascii / binary_little_endian / binary_big_endian，逐字节可逆。"""
+    """PLY：ascii / binary_little_endian / binary_big_endian，逐字节可逆。 / PLY: ascii / binary_little_endian / binary_big_endian, byte-reversible. / PLY: ascii / binary_little_endian / binary_big_endian, byte-reversible."""
 
     kind = "mesh-ply"
     name = "ply"
@@ -57,7 +57,7 @@ class PlyHandler(Handler):
         header = raw[:head_end].decode("ascii", "replace")
         fmt = next(l.split()[1] for l in header.splitlines() if l.startswith("format"))
 
-        # 元素视图
+        # 元素视图  / element view  / element view
         elements: List[dict] = []
         cur: Optional[dict] = None
         for line in header.splitlines():

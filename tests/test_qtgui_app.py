@@ -1,6 +1,6 @@
-"""qtgui 主界面无头回归：真建 QApplication、真建 5 标签、真跑各能力动作。
+"""qtgui 主界面无头回归：真建 QApplication、真建 5 标签、真跑各能力动作。  / qtgui main-window headless regression: really builds QApplication, really builds 5 tabs, really runs the capability actions.  / qtgui main-window headless regression: really builds QApplication, really builds 5 tabs, really runs the capability actions.
 
-跑法：python tests/test_qtgui_app.py（自动设 QT_QPA_PLATFORM=offscreen，不弹窗）
+跑法：python tests/test_qtgui_app.py（自动设 QT_QPA_PLATFORM=offscreen，不弹窗）  / Run: python tests/test_qtgui_app.py (sets QT_QPA_PLATFORM=offscreen automatically; no dialogs)  / Run: python tests/test_qtgui_app.py (sets QT_QPA_PLATFORM=offscreen automatically; no dialogs)
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ class TestMainWindow(unittest.TestCase):
         cls.win = MainWindow()
 
     def test_tabs(self):
-        """三级工具树首页 + 旧栈接口仍可用。"""
+        """三级工具树首页 + 旧栈接口仍可用。 / Three-level tool tree home + legacy stack interfaces still work. / Three-level tool tree home + legacy stack interfaces still work."""
         stack = self.win.findChild(QStackedWidget)
         self.assertIsNotNone(stack)
         from qtgui.toolbrowser import TOOL_TREE, flatten_tools
@@ -45,7 +45,7 @@ class TestMainWindow(unittest.TestCase):
         self.assertIn("image_restore", keys)
         self.assertIn("long_image", keys)
         self.assertIn("filepreview", keys)
-        self.assertEqual(len(keys), len(flatten_tools()))  # 无重复 key
+        self.assertEqual(len(keys), len(flatten_tools()))  # 无重复 key / no duplicate keys
         self.assertEqual(self.win.home.tree.topLevelItemCount(), len(TOOL_TREE))
         self.win.show_page("md")
         self.assertIs(self.win.stack.currentWidget(), self.win.pages["md"])
@@ -53,7 +53,7 @@ class TestMainWindow(unittest.TestCase):
         self.assertIs(self.win.stack.currentWidget(), self.win.pages["json"])
 
     def test_split_layout_switches_page(self):
-        """左树右页：点三级节点 -> 右侧切页，不弹窗；左栏可隐藏恢复。"""
+        """左树右页：点三级节点 -> 右侧切页，不弹窗；左栏可隐藏恢复。 / Left tree + right page: clicking a third-level node switches pages, no dialog; the left pane hides/restores. / Left tree + right page: clicking a third-level node switches pages, no dialog; the left pane hides/restores."""
         page = self.win.open_tool("long_image")
         self.assertIsNotNone(page)
         self.assertIs(self.win.stack.currentWidget(), page)
@@ -70,14 +70,14 @@ class TestMainWindow(unittest.TestCase):
         self.assertTrue(self.win.tree_visible)
 
     def test_web_service_start_stop(self):
-        """WebModeTool 进程内服务：真监听、真 HTTP 响应、真停止。"""
+        """WebModeTool 进程内服务：真监听、真 HTTP 响应、真停止。 / WebModeTool in-process service: really listens, really answers HTTP, really stops. / WebModeTool in-process service: really listens, really answers HTTP, really stops."""
         import socket as _socket
         import urllib.request
         tab = self.win.webmode_tab
         with _socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             free_port = probe.getsockname()[1]
-        tab.host_combo.setCurrentIndex(0)  # 仅本机
+        tab.host_combo.setCurrentIndex(0)  # 仅本机 / local only
         tab.port_spin.setValue(free_port)
         tab.on_web()
         self.assertIsNotNone(tab.httpd)
@@ -119,7 +119,7 @@ class TestMainWindow(unittest.TestCase):
         self.assertIn("applied", self.win.json_tab.report_box.toPlainText())
         self.assertIsNotNone(self.win.json_tab.flow.obj.get("_gui_test_marker"))
 
-    # ---------------------------------------------------- 工作台新能力
+    # ---------------------------------------------------- 工作台新能力  / workbench new capabilities  / workbench new capabilities
     FIXTURES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                             "tests", "fixtures")
 
@@ -129,7 +129,7 @@ class TestMainWindow(unittest.TestCase):
         return self.win.json_tab.load_path(path)
 
     def test_json_workbench_graph_view(self):
-        """图形化标签：打开文件即出节点图，层数 >= 2，双击编辑回写 JSON。"""
+        """图形化标签：打开文件即出节点图，层数 >= 2，双击编辑回写 JSON。 / Graph tab: opening a file yields a node graph with >= 2 levels; double-click edits write back to JSON. / Graph tab: opening a file yields a node graph with >= 2 levels; double-click edits write back to JSON."""
         from qtgui.graphview import layout_graph
         tab = self.win.json_tab
         self._load_txt()
@@ -137,15 +137,15 @@ class TestMainWindow(unittest.TestCase):
         nodes = tab.graph._graph["nodes"]
         self.assertGreater(len(nodes), 3)
         self.assertGreaterEqual(tab.graph._graph["levels"], 2)
-        # 双击编辑入口（绕开输入框，直接调信号槽逻辑）
+        # 双击编辑入口（绕开输入框，直接调信号槽逻辑）  / double-click edit entry (bypassing the input dialog, calling the signal-slot logic directly)  / double-click edit entry (bypassing the input dialog, calling the signal-slot logic directly)
         tab._on_graph_edit("$.content.lines", "42")
         self.assertIn("42", tab.editor.toPlainText())
-        # 回写后图同步刷新
+        # 回写后图同步刷新  / the graph refreshes in sync after writeback  / the graph refreshes in sync after writeback
         self.assertIn("42", json.dumps(
             [n["label"] for n in tab.graph._graph["nodes"]], ensure_ascii=False))
 
     def test_json_workbench_spill_unspill(self):
-        """压缩（gzip 落盘）-> 还原，kind 不丢。"""
+        """压缩（gzip 落盘）-> 还原，kind 不丢。 / Compress (gzip to disk) -> restore; kind is preserved. / Compress (gzip to disk) -> restore; kind is preserved."""
         tab = self.win.json_tab
         self._load_txt()
         with tempfile.TemporaryDirectory() as d:
@@ -154,13 +154,13 @@ class TestMainWindow(unittest.TestCase):
             self.assertTrue(os.path.isfile(gz))
             self.assertLess(rep["gz_size"], rep["plain_size"])
             self.assertEqual(tab.last_output, os.path.abspath(gz))
-            tab.editor.setPlainText("{}")   # 破坏现场，验证还原真的从盘上读
+            tab.editor.setPlainText("{}")   # 破坏现场，验证还原真的从盘上读 / dirty the scene; verify restore really re-reads from disk
             obj = tab.unspill_path(gz)
             self.assertEqual(obj["kind"], "text")
             self.assertIn('"text"', tab.editor.toPlainText())
 
     def test_json_workbench_convert(self):
-        """转换为格式：txt -> md，文本内容保真。"""
+        """转换为格式：txt -> md，文本内容保真。 / Convert to format: txt -> md, text content preserved. / Convert to format: txt -> md, text content preserved."""
         tab = self.win.json_tab
         self._load_txt()
         with tempfile.TemporaryDirectory() as d:
@@ -175,7 +175,7 @@ class TestMainWindow(unittest.TestCase):
             self.assertEqual(rebuilt["content"]["text"], src_text)
 
     def test_json_workbench_preview(self):
-        """通用预览：图像/文本/视频/音频/3D/二进制各自识别。"""
+        """通用预览：图像/文本/视频/音频/3D/二进制各自识别。 / Generic preview: image/text/video/audio/3D/binary each detected. / Generic preview: image/text/video/audio/3D/binary each detected."""
         tab = self.win.json_tab
         make_fixtures.main()
         self.assertEqual(tab._preview_file(os.path.join(self.FIXTURES, "solid.png"))
@@ -184,7 +184,7 @@ class TestMainWindow(unittest.TestCase):
                          ["preview"], "text")
         self.assertEqual(tab._preview_file(os.path.join(self.FIXTURES, "clip.mp4"))
                          ["preview"], "video")
-        # 深度报告已贯通到 JsonWorkbench 预览页（流元数据来自 ffmpeg）
+        # 深度报告已贯通到 JsonWorkbench 预览页（流元数据来自 ffmpeg）  / the deep report reaches the JsonWorkbench preview page (stream metadata from ffmpeg)  / the deep report reaches the JsonWorkbench preview page (stream metadata from ffmpeg)
         self.assertIn("【流元数据】", tab.preview_text.toPlainText())
         self.assertEqual(tab._preview_file(os.path.join(self.FIXTURES, "tone.wav"))
                          ["preview"], "audio")
@@ -194,14 +194,14 @@ class TestMainWindow(unittest.TestCase):
         self.assertIn("【拓扑】", tab.preview_text.toPlainText())
 
     def test_graphview_pure_functions(self):
-        """布局与回写纯函数：同输入同输出、路径含列表下标、坏路径抛 KeyError。"""
+        """布局与回写纯函数：同输入同输出、路径含列表下标、坏路径抛 KeyError。 / Layout & writeback pure functions: same input same output, paths with list indices, bad paths raise KeyError. / Layout & writeback pure functions: same input same output, paths with list indices, bad paths raise KeyError."""
         from qtgui.graphview import layout_graph, apply_edit, parse_scalar
         obj = {"a": {"b": 1}, "c": [10, 20], "d": None}
         g1 = layout_graph(obj, max_nodes=3)
         g2 = layout_graph(obj, max_nodes=3)
         self.assertEqual([n["path"] for n in g1["nodes"]],
                          [n["path"] for n in g2["nodes"]])
-        self.assertTrue(g1["truncated"])   # 3 节点上限触底
+        self.assertTrue(g1["truncated"])   # 3 节点上限触底 / hit the 3-node cap
         full = layout_graph(obj)
         self.assertFalse(full["truncated"])
         leaf_x = [round(n["x"]) for n in full["nodes"] if n["leaf"]]
@@ -215,7 +215,7 @@ class TestMainWindow(unittest.TestCase):
         self.assertIsNone(parse_scalar("null"))
         self.assertIs(parse_scalar("true"), True)
         self.assertEqual(parse_scalar('"hi"'), "hi")
-        self.assertEqual(parse_scalar("你好"), "你好")   # 非标量保持原字符串
+        self.assertEqual(parse_scalar("你好"), "你好")   # 非标量保持原字符串 / non-scalar keeps the original string
 
     def test_doc_summary_action(self):
         tab = self.win.doc_tab
@@ -244,7 +244,7 @@ class TestMainWindow(unittest.TestCase):
         tab.code.setPlainText("<h1>界面测试</h1><p>正文</p><table><tr><td>X</td></tr></table>")
         with tempfile.TemporaryDirectory() as d:
             out = os.path.join(d, "page.docx")
-            # 绕开文件对话框：直接调能力层 + 校验报告区写入
+            # 绕开文件对话框：直接调能力层 + 校验报告区写入  / bypass the file dialog: call the capability layer directly + verify the report area was written  / bypass the file dialog: call the capability layer directly + verify the report area was written
             rep = tab._guard(tab.report_box,
                              lambda: tools.html_to_docx(tab.code.toPlainText(), out))
             self.assertEqual(rep["table"], 1)
@@ -299,8 +299,8 @@ class TestMainWindow(unittest.TestCase):
             self.assertEqual(rep["source_kind"], "markdown")
             from docx import Document
             self.assertIn("标题", " ".join(p.text for p in Document(out).paragraphs))
-        # 反向：docx → md 写回编辑区
-        tab.on_docx_to_md if False else None  # 文件对话框无法无头点击，能力层已在 tools 测试覆盖
+        # 反向：docx → md 写回编辑区  / reverse: docx -> md written into the editor  / reverse: docx -> md written into the editor
+        tab.on_docx_to_md if False else None  # 文件对话框无法无头点击，能力层已在 tools 测试覆盖 / file dialogs can't be clicked headless; capability covered by tools tests
 
     def test_md_preview_action(self):
         tab = self.win.md_tab
@@ -310,7 +310,7 @@ class TestMainWindow(unittest.TestCase):
         self.assertIn("已渲染 Markdown 预览", tab.report_box.toPlainText())
 
     def test_webengine_real_pdf_and_png(self):
-        """无头 WebEngine 真渲染：PDF 头正确 + PNG 抓图非空。"""
+        """无头 WebEngine 真渲染：PDF 头正确 + PNG 抓图非空。 / Headless WebEngine really renders: correct PDF header + non-empty PNG grab. / Headless WebEngine really renders: correct PDF header + non-empty PNG grab."""
         from PySide6.QtCore import QUrl, QEventLoop, QTimer
         tab = self.win.html_tab
         if not tab._web_ok():
@@ -355,7 +355,7 @@ class TestViewer3D(unittest.TestCase):
         self.assertEqual(v.mesh.info()["faces"], 12)
         v.reset_view()
         self.assertEqual((v.ax, v.ay, v.zoom), (-0.5, 0.6, 1.0))
-        # 真渲染一帧（离屏 QPixmap 触发 paintEvent）
+        # 真渲染一帧（离屏 QPixmap 触发 paintEvent）  / really render a frame (offscreen QPixmap triggers paintEvent)  / really render a frame (offscreen QPixmap triggers paintEvent)
         from PySide6.QtGui import QPixmap
         pix = QPixmap(400, 300)
         pix.fill()
@@ -365,7 +365,7 @@ class TestViewer3D(unittest.TestCase):
         self.assertIsNone(v.mesh)
 
     def test_orbit_clamps_pitch(self):
-        """俯仰截断在 ±89°，偏航不限制（turntable 可无限转）。"""
+        """俯仰截断在 ±89°，偏航不限制（turntable 可无限转）。 / Pitch clamped to ±89°, yaw unlimited (turntable may spin forever). / Pitch clamped to ±89°, yaw unlimited (turntable may spin forever)."""
         v = Viewer3D()
         v.orbit(0.0, 99.0)
         self.assertLessEqual(v.ax, math.radians(89.0) + 1e-9)
@@ -387,7 +387,7 @@ class TestViewer3D(unittest.TestCase):
         self.assertAlmostEqual(v.ax, -math.pi / 2, places=2)
         v.set_view("iso")
         self.assertEqual((v.ax, v.ay), (-0.5, 0.6))
-        # 预设同时复位 pan/zoom
+        # 预设同时复位 pan/zoom  / presets also reset pan/zoom  / presets also reset pan/zoom
         v.pan_by(50, -30)
         v.zoom_by(2.0)
         v.set_view("front")
@@ -414,15 +414,15 @@ class TestViewer3D(unittest.TestCase):
         self.assertFalse(v.turntable)
         self.assertTrue(v.toggle_turntable())
         ay0 = v.ay
-        v._tick()          # 手动推一帧，不依赖真实定时器
+        v._tick()          # 手动推一帧，不依赖真实定时器 / manually tick one frame; no real timer needed
         self.assertNotEqual(v.ay, ay0)
         self.assertFalse(v.toggle_turntable())
 
     def test_rotate_point_pure_math(self):
         from qtgui.viewer3d import rotate_point, clamp_pitch
-        # 前视图（ax=ay=0）下 +x 仍指向 +x
+        # 前视图（ax=ay=0）下 +x 仍指向 +x  / in the front view (ax=ay=0), +x still points to +x  / in the front view (ax=ay=0), +x still points to +x
         self.assertAlmostEqual(rotate_point((1, 0, 0), 0.0, 0.0)[0], 1.0)
-        # 偏航 90° 把 +x 转到 -z
+        # 偏航 90° 把 +x 转到 -z  / yaw 90° rotates +x onto -z  / yaw 90° rotates +x onto -z
         x, y, z = rotate_point((1, 0, 0), 0.0, math.pi / 2)
         self.assertAlmostEqual(x, 0.0, places=6)
         self.assertAlmostEqual(z, -1.0, places=6)

@@ -1,14 +1,14 @@
-"""3D 场景动画：描述物体形状 / 运动 / 相机视角与位移动，渲染成视频。
+"""3D 场景动画：描述物体形状 / 运动 / 相机视角与位移动，渲染成视频。  / 3D scene animation: object shapes / motion / camera view & dolly, rendered to video.
 
-和 :mod:`jsontool.anim`（2D 精灵动画）互补，互不改动：
+和 :mod:`jsontool.anim`（2D 精灵动画）互补，互不改动：  / Complements jsontool.anim (2D sprites); the two never touch each other:
 
-* 2D 用 ``kind=anim`` + sprites/timeline；这里用 ``kind=anim3d`` + objects/camera。
-* 形状：box / sphere / cylinder / cone / pyramid / torus / plane。
-* 动作：move / rotate / scale / color / show / camera_move / camera_orbit / say。
-* 输出：MP4（H.264 + 可选 TTS 旁白）/ GIF / 自包含 HTML。
+* 2D 用 ``kind=anim`` + sprites/timeline；这里用 ``kind=anim3d`` + objects/camera。  / 2D uses ``kind=anim`` + sprites/timeline; this uses ``kind=anim3d`` + objects/camera.
+* 形状：box / sphere / cylinder / cone / pyramid / torus / plane。  / Shapes: box / sphere / cylinder / cone / pyramid / torus / plane.
+* 动作：move / rotate / scale / color / show / camera_move / camera_orbit / say。  / Actions: move / rotate / scale / color / show / camera_move / camera_orbit / say.
+* 输出：MP4（H.264 + 可选 TTS 旁白）/ GIF / 自包含 HTML。  / Output: MP4 (H.264 + optional TTS narration) / GIF / self-contained HTML.
 
-渲染是纯 Python + numpy + Pillow 的画家算法：顶点变换 → 投影 → 面深度排序 →
-多边形填充 + 方向光。不依赖 OpenGL / Qt，可无头跑。
+渲染是纯 Python + numpy + Pillow 的画家算法：顶点变换 → 投影 → 面深度排序 →  / Rendering is pure Python + numpy + Pillow painter's algorithm: vertex transform →
+多边形填充 + 方向光。不依赖 OpenGL / Qt，可无头跑。  / projection → face depth sort → polygon fill + directional light. No OpenGL / Qt; headless OK.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ ACTIONS = ("move", "rotate", "scale", "color", "show", "hide",
 _COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
 
-# ---------------------------------------------------------------- 校验
+# ---------------------------------------------------------------- 校验  / validation
 
 def validate_scene(scene: Dict[str, Any]) -> None:
     if not isinstance(scene, dict):
@@ -90,7 +90,7 @@ def validate_scene(scene: Dict[str, Any]) -> None:
             raise ValueError("color.to 不是合法颜色")
 
 
-# ---------------------------------------------------------------- 场景工具
+# ---------------------------------------------------------------- 场景工具  / scene helpers
 
 def _ease(name: str, u: float) -> float:
     u = max(0.0, min(1.0, u))
@@ -142,7 +142,7 @@ def dumps(scene: Dict[str, Any], path: str, indent: int = 2) -> str:
     return text
 
 
-# ---------------------------------------------------------------- 状态求值
+# ---------------------------------------------------------------- 状态求值  / state evaluation
 
 def _base_state(scene: Dict[str, Any], oid: str) -> Dict[str, Any]:
     for obj in scene["objects"]:
@@ -156,7 +156,7 @@ def _base_state(scene: Dict[str, Any], oid: str) -> Dict[str, Any]:
 
 
 def eval_at(scene: Dict[str, Any], t: float) -> Dict[str, Any]:
-    """返回 t 时刻全部物体状态与相机状态。"""
+    """返回 t 时刻全部物体状态与相机状态。 / All object states and camera state at time t."""
     validate_scene(scene)
     objects = {o["id"]: _base_state(scene, o["id"]) for o in scene["objects"]}
     cam0 = scene.get("camera") or {}
@@ -194,7 +194,7 @@ def eval_at(scene: Dict[str, Any], t: float) -> Dict[str, Any]:
                 camera["target"] = _lerp3(camera["target"], act["target_to"], k)
         elif do == "camera_orbit":
             radius = float(act.get("radius", 8))
-            speed = float(act.get("speed", 40))  # 度/秒
+            speed = float(act.get("speed", 40))  # 度/秒 / degrees/sec
             height = float(act.get("height", camera["position"][1]))
             focus = act.get("focus") or camera["target"]
             ang = math.radians(float(act.get("start", 0)) + speed * (t - at))
@@ -204,10 +204,10 @@ def eval_at(scene: Dict[str, Any], t: float) -> Dict[str, Any]:
     return {"objects": objects, "camera": camera}
 
 
-# ---------------------------------------------------------------- 几何
+# ---------------------------------------------------------------- 几何  / geometry
 
 def _unit_shape(shape: str, detail: int = 12):
-    """返回 (verts, faces)，面为顶点索引元组。"""
+    """返回 (verts, faces)，面为顶点索引元组。 / Returns (verts, faces); faces are vertex-index tuples."""
     import numpy as np
     if shape == "box":
         v = [(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1),
@@ -309,12 +309,12 @@ def _look_at(eye, target, up):
     return M.astype(float)
 
 
-# ---------------------------------------------------------------- 渲染
+# ---------------------------------------------------------------- 渲染  / rendering
 
 def render_frame(scene: Dict[str, Any], t: float,
                  size: Optional[Tuple[int, int]] = None,
                  state: Optional[Dict[str, Any]] = None):
-    """渲染 t 时刻一帧，返回 PIL.Image。"""
+    """渲染 t 时刻一帧，返回 PIL.Image。 / Render one frame at t, returns PIL.Image."""
     from PIL import Image, ImageDraw
     import numpy as np
     validate_scene(scene)
@@ -353,7 +353,7 @@ def render_frame(scene: Dict[str, Any], t: float,
             pts = [(float(sx[i]), float(sy[i])) for i in idx]
             if len(pts) < 3:
                 continue
-            # 背面剔除（屏幕空间有向面积）
+            # 背面剔除（屏幕空间有向面积）  / backface culling (screen-space signed area)
             area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] -
                        pts[(i + 1) % len(pts)][0] * pts[i][1]
                        for i in range(len(pts)))
@@ -361,7 +361,7 @@ def render_frame(scene: Dict[str, Any], t: float,
                 continue
             col = s["color"]
             rgb = tuple(int(x) for x in col) if isinstance(col, (tuple, list)) else _hex(col)
-            # 简单方向光：面法向与 (0.3,0.8,0.5) 的夹角
+            # 简单方向光：面法向与 (0.3,0.8,0.5) 的夹角  / simple directional light: angle between face normal and (0.3, 0.8, 0.5)
             p0, p1, p2 = (verts[idx[i]] for i in range(3))
             nrm = np.cross(p1 - p0, p2 - p0)
             nn = np.linalg.norm(nrm)
@@ -370,16 +370,16 @@ def render_frame(scene: Dict[str, Any], t: float,
             ))) if nn else 0.7
             shaded = tuple(max(0, min(255, int(c * light))) for c in rgb)
             faces.append((z, shaded, pts))
-    faces.sort(key=lambda x: x[0])  # 远处先画
+    faces.sort(key=lambda x: x[0])  # 远处先画 / paint far faces first
     for _z, rgb, pts in faces:
         draw.polygon(pts, fill=rgb)
     return img
 
 
-# ---------------------------------------------------------------- 示例
+# ---------------------------------------------------------------- 示例  / samples
 
 def sample_scene(name: str = "solar") -> Dict[str, Any]:
-    """内置 3D 示例。solar：立方体 + 球 + 圆锥，相机绕轨。"""
+    """内置 3D 示例。solar：立方体 + 球 + 圆锥，相机绕轨。 / Built-in 3D sample. solar: cube + sphere + cone with orbiting camera."""
     if name == "solar":
         return {
             "kind": "anim3d", "version": 1,
@@ -413,11 +413,11 @@ def sample_scene(name: str = "solar") -> Dict[str, Any]:
     raise ValueError("没有叫 %r 的 3D 示例（可用：solar）" % name)
 
 
-# ---------------------------------------------------------------- 输出
+# ---------------------------------------------------------------- 输出  / output
 
 def _audio_track(scene: Dict[str, Any], out_dir: str, duration: float,
                  use_tts: bool) -> Optional[str]:
-    """把 say 旁白合成 WAV（复用 2D 的 tts），返回 wav 路径或 None。"""
+    """把 say 旁白合成 WAV（复用 2D 的 tts），返回 wav 路径或 None。 / Synthesize say narration into WAV (reuses 2D tts); returns wav path or None."""
     narrations = [a for a in (scene.get("timeline") or [])
                   if a.get("do") in ("say", "tts") and a.get("text")]
     if not narrations:
@@ -461,7 +461,7 @@ def _audio_track(scene: Dict[str, Any], out_dir: str, duration: float,
 def anim3d_to_mp4(scene: Dict[str, Any], out_path: str, *, fps: int = 20,
                   scale: float = 1.0, use_tts: bool = True,
                   work_dir: Optional[str] = None) -> Dict[str, Any]:
-    """3D 场景 → H.264 MP4（可选 TTS 音轨），帧经管道直喂 ffmpeg。"""
+    """3D 场景 → H.264 MP4（可选 TTS 音轨），帧经管道直喂 ffmpeg。 / 3D scene → H.264 MP4 (optional TTS track); frames piped straight to ffmpeg."""
     import subprocess
     from .animrender import _ffmpeg_exe
     validate_scene(scene)
@@ -521,7 +521,7 @@ def render_gif(scene: Dict[str, Any], out_path: str, *, fps: int = 12,
 
 def anim3d_to_html(scene: Dict[str, Any], out_path: str, *, fps: int = 12,
                    scale: float = 0.6) -> Dict[str, Any]:
-    """自包含 HTML：预渲染帧 base64 + JS 时间轴播放（无外部依赖）。"""
+    """自包含 HTML：预渲染帧 base64 + JS 时间轴播放（无外部依赖）。 / Self-contained HTML: base64 pre-rendered frames + JS timeline player (no external deps)."""
     import io
     duration = scene_info(scene)["duration"]
     stage = scene.get("stage") or {}

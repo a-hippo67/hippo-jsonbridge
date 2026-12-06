@@ -1,6 +1,6 @@
-"""RTF 富文本 格式转换器（单一格式模块）。
+"""RTF 富文本 格式转换器（单一格式模块）。  / RTF rich text format converter (single-format module).  / RTF rich text format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class RtfHandler(Handler):
-    """rtf：原文（RTF 是文本格式，天然可逆）+ 提取的纯文本。"""
+    """rtf：原文（RTF 是文本格式，天然可逆）+ 提取的纯文本。 / rtf: raw text (RTF is a text format, naturally reversible) + extracted plain text. / rtf: raw text (RTF is a text format, naturally reversible) + extracted plain text."""
 
     kind = "markup"
     name = "rtf"

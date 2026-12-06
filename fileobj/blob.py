@@ -1,4 +1,4 @@
-"""字节 <-> JSON 的小工具。"""
+"""字节 <-> JSON 的小工具。 / Small bytes <-> JSON utilities. / Small bytes <-> JSON utilities."""
 from __future__ import annotations
 
 import base64
@@ -11,9 +11,9 @@ def sha256(data: bytes) -> str:
 
 
 def sha256_file(path: str, chunk: int = 1024 * 1024) -> str:
-    """流式算文件 SHA-256：一次只吃 ``chunk`` 字节，不把整个文件读进内存。
+    """流式算文件 SHA-256：一次只吃 ``chunk`` 字节，不把整个文件读进内存。  / Stream a file's SHA-256: consumes ``chunk`` bytes at a time, never loading the whole file.  / Stream a file's SHA-256: consumes ``chunk`` bytes at a time, never loading the whole file.
 
-    低内存模式专用。签名与 :func:`sha256` 一致（都是 hex 字符串）。
+    低内存模式专用。签名与 :func:`sha256` 一致（都是 hex 字符串）。  / Dedicated to low-memory mode. Same signature as :func:`sha256` (both return a hex string).  / Dedicated to low-memory mode. Same signature as :func:`sha256` (both return a hex string).
     """
     h = hashlib.sha256()
     with open(path, "rb") as fh:
@@ -26,7 +26,7 @@ def sha256_file(path: str, chunk: int = 1024 * 1024) -> str:
 
 
 def equal_files(a: str, b: str, chunk: int = 1024 * 1024) -> bool:
-    """流式逐块比两个文件。先比 size，再比 hash，最后逐块比，避免整块载入。"""
+    """流式逐块比两个文件。先比 size，再比 hash，最后逐块比，避免整块载入。 / Stream-compares two files chunk by chunk: size first, then hash, then chunks — avoids loading whole blocks. / Stream-compares two files chunk by chunk: size first, then hash, then chunks — avoids loading whole blocks."""
     if os.path.getsize(a) != os.path.getsize(b):
         return False
     if sha256_file(a, chunk) != sha256_file(b, chunk):
@@ -49,7 +49,7 @@ def b64d(text: str) -> bytes:
 
 
 def blob(data: bytes) -> dict:
-    """二进制内容的 JSON 形态。"""
+    """二进制内容的 JSON 形态。 / The JSON form of binary content. / The JSON form of binary content."""
     return {"encoding": "base64", "data": b64e(data), "size": len(data)}
 
 

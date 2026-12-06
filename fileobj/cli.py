@@ -1,11 +1,11 @@
-"""命令行。
+"""命令行。  / Command line.  / Command line.
 
-    fileobj to-json a.docx -o a.json           # 文件 -> 对象
-    fileobj to-json a.png -o a.json --no-native # 只要像素对象（不要原字节）
-    fileobj from-json a.json -o b.docx          # 对象 -> 文件
-    fileobj roundtrip a.mp3                     # 自证往返保真级别
-    fileobj probe a.bin                         # 魔数识别
-    fileobj formats                             # 支持清单
+    fileobj to-json a.docx -o a.json           # 文件 -> 对象  / file -> object  / file -> object
+    fileobj to-json a.png -o a.json --no-native # 只要像素对象（不要原字节）  / pixel object only (no raw bytes)  / pixel object only (no raw bytes)
+    fileobj from-json a.json -o b.docx          # 对象 -> 文件  / object -> file  / object -> file
+    fileobj roundtrip a.mp3                     # 自证往返保真级别  / self-verify the roundtrip fidelity level  / self-verify the roundtrip fidelity level
+    fileobj probe a.bin                         # 魔数识别  / magic-number detection  / magic-number detection
+    fileobj formats                             # 支持清单  / supported formats  / supported formats
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def _fmt_size(n: float) -> str:
 
 
 def _strip_native(obj):
-    """递归去掉 native 字段（图片像素级演示用）。"""
+    """递归去掉 native 字段（图片像素级演示用）。 / Recursively strip ``native`` fields (for pixel-level image demos). / Recursively strip ``native`` fields (for pixel-level image demos)."""
     if isinstance(obj, dict):
         return {k: (None if k == "native" else _strip_native(v)) for k, v in obj.items()}
     if isinstance(obj, list):

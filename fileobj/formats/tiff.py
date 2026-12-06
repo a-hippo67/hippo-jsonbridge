@@ -1,6 +1,6 @@
-"""tiff 图片 格式转换器（单一格式模块）。
+"""tiff 图片 格式转换器（单一格式模块）。  / tiff image format converter (single-format module).  / tiff image format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from ._common import (
 
 class ImageHandler(Handler):
     kind = "image"
-    lossless = True       # 有 native 时字节级；删 native 走像素重编码（jpeg/webp 有损）
+    lossless = True       # 有 native 时字节级；删 native 走像素重编码（jpeg/webp 有损） / byte-level with native; deleting native re-encodes pixels (lossy for jpeg/webp)
     description = "native=原文件字节（无损），pixels=解码像素数组"
 
     def __init__(self, name: str, extensions: Tuple[str, ...], pil_format: str):

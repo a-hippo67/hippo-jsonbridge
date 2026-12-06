@@ -1,11 +1,11 @@
-"""从语义 JSON 生成全新的 .docx / .xlsx。
+"""从语义 JSON 生成全新的 .docx / .xlsx。  / Generate brand-new .docx / .xlsx from semantic JSON.  / Generate brand-new .docx / .xlsx from semantic JSON.
 
-这是"反转换"的语义分支：手里只有一份描述（标题、段落、表格、单元格），
-没有任何模板，也能产出一个结构完整、Office 打得开的包。
+这是"反转换"的语义分支：手里只有一份描述（标题、段落、表格、单元格），  / this is the semantic branch of "reverse conversion": with nothing but a description (titles, paragraphs, tables, cells),  / this is the semantic branch of "reverse conversion": with nothing but a description (titles, paragraphs, tables, cells),
+没有任何模板，也能产出一个结构完整、Office 打得开的包。  / and no template at all, it produces a well-structured package Office can open.  / and no template at all, it produces a well-structured package Office can open.
 
-骨架里的 styles.xml 是手写的精简版 —— Word 只要求样式表合法，不要求它长得像
-微软模板。Excel 同理，但 schema 顺序极严（fonts/fills/borders/cellXfs ...），
-顺序错了 openpyxl 直接拒读。
+骨架里的 styles.xml 是手写的精简版 —— Word 只要求样式表合法，不要求它长得像  / the skeleton's styles.xml is a hand-written minimal version — Word only requires a valid stylesheet, not one resembling  / the skeleton's styles.xml is a hand-written minimal version — Word only requires a valid stylesheet, not one resembling
+微软模板。Excel 同理，但 schema 顺序极严（fonts/fills/borders/cellXfs ...），  / Microsoft's template. Same for Excel, but its schema order is strict (fonts/fills/borders/cellXfs ...);  / Microsoft's template. Same for Excel, but its schema order is strict (fonts/fills/borders/cellXfs ...);
+顺序错了 openpyxl 直接拒读。  / a wrong order makes openpyxl refuse to read it outright.  / a wrong order makes openpyxl refuse to read it outright.
 """
 from __future__ import annotations
 
@@ -144,7 +144,7 @@ def _w_run(parent: etree._Element, spec: Dict[str, Any]) -> None:
         t.set(qn("xml", "space"), "preserve")
 
 
-#: docgen 内置样式表的 styleId 集合；"Heading 1" 这类带空格写法归一到 "Heading1"
+#: docgen 内置样式表的 styleId 集合；"Heading 1" 这类带空格写法归一到 "Heading1"  / styleId set of docgen's builtin stylesheet; "Heading 1"-style spellings normalize to "Heading1"  / styleId set of docgen's builtin stylesheet; "Heading 1"-style spellings normalize to "Heading1"
 _KNOWN_STYLE_IDS = frozenset(("Normal", "Heading1", "Heading2", "Heading3",
                               "ListBullet", "TableGrid"))
 
@@ -217,7 +217,7 @@ def build_word(data: Dict[str, Any]) -> Package:
 
     root = etree.Element(W("document"), nsmap={"w": NS["w"], "r": NS["r"]})
     body = etree.SubElement(root, W("body"))
-    # 先建主文档 part：图片块要在循环里挂关系，必须在 add_part 之后才有 rels
+    # 先建主文档 part：图片块要在循环里挂关系，必须在 add_part 之后才有 rels  / create the main document part first: image blocks attach relationships in the loop, and rels only exist after add_part  / create the main document part first: image blocks attach relationships in the loop, and rels only exist after add_part
     main_part = pkg.add_part("/word/document.xml", CT["docx.main"], b"")
     for spec in blocks:
         kind = spec.get("type")
@@ -371,7 +371,7 @@ def build_sheet(data: Dict[str, Any]) -> Package:
     return pkg
 
 
-# ------------------------------------------------------------------ 入口
+# ------------------------------------------------------------------ 入口  / entry  / entry
 
 def build_from_semantic(data: Dict[str, Any]) -> Package:
     kind = data.get("kind") or data.get("format")

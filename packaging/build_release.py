@@ -1,17 +1,17 @@
-"""一键打包 release 目录 + MSI。
+"""一键打包 release 目录 + MSI。  / One-shot packaging of the release directory + MSI.  / One-shot packaging of the release directory + MSI.
 
-用法: python packaging/build_release.py [--skip-msi]
+用法: python packaging/build_release.py [--skip-msi]  / Usage: python packaging/build_release.py [--skip-msi]  / Usage: python packaging/build_release.py [--skip-msi]
 
-产物（release/ 下）:
-  jsonbridge-v<ver>/            发布目录
-    jsonbridge.exe              PyInstaller 单文件入口（含 GUI/Web/CLI 全部功能）
-    extend/                     格式处理器 .py（改这里即改行为，exe 热加载）
-    gui/                        GUI 源码参考
-    web/                        Web 服务源码参考
-    docs/                       JSON 写法手册
+产物（release/ 下）:  / Artifacts (under release/):  / Artifacts (under release/):
+  jsonbridge-v<ver>/            发布目录  / release directory  / release directory
+    jsonbridge.exe              PyInstaller 单文件入口（含 GUI/Web/CLI 全部功能）  / PyInstaller single-file entry (GUI/Web/CLI all included)  / PyInstaller single-file entry (GUI/Web/CLI all included)
+    extend/                     格式处理器 .py（改这里即改行为，exe 热加载）  / format handler .py files (edit to change behavior; exe hot-reloads)  / format handler .py files (edit to change behavior; exe hot-reloads)
+    gui/                        GUI 源码参考  / GUI source reference  / GUI source reference
+    web/                        Web 服务源码参考  / Web service source reference  / Web service source reference
+    docs/                       JSON 写法手册  / JSON authoring manual  / JSON authoring manual
     README.md
-  jsonbridge-v<ver>.zip         上目录的压缩包
-  jsonbridge-<ver>-win64.msi    cx_Freeze 生成的 MSI 安装包
+  jsonbridge-v<ver>.zip         上目录的压缩包  / zip of the directory above  / zip of the directory above
+  jsonbridge-<ver>-win64.msi    cx_Freeze 生成的 MSI 安装包  / MSI installer built by cx_Freeze  / MSI installer built by cx_Freeze
 """
 import os
 import shutil
@@ -49,7 +49,7 @@ def copytree(src, dst, ignore_shutil=True):
 def main():
     os.makedirs(REL, exist_ok=True)
 
-    # ---- 1. PyInstaller: 单文件 exe --------------------------------------
+    # ---- 1. PyInstaller: 单文件 exe --------------------------------------  / 1. PyInstaller: single-file exe  / 1. PyInstaller: single-file exe
     run([PY, "-m", "PyInstaller", "packaging/jsonbridge.spec", "--noconfirm",
          "--distpath", os.path.join(ROOT, "build", "dist"),
          "--workpath", os.path.join(ROOT, "build", "work")])
@@ -57,14 +57,14 @@ def main():
     if not os.path.isfile(exe):
         sys.exit("PyInstaller 未产出 jsonbridge.exe")
 
-    # ---- 2. 组装发布目录 --------------------------------------------------
+    # ---- 2. 组装发布目录 --------------------------------------------------  / 2. assemble the release directory  / 2. assemble the release directory
     if os.path.isdir(APP):
         shutil.rmtree(APP)
     os.makedirs(APP)
     shutil.copy2(exe, os.path.join(APP, "jsonbridge.exe"))
     copytree(os.path.join(ROOT, "fileobj", "formats"),
              os.path.join(APP, "extend"))
-    # extend 只留格式处理器；helpers 已内置，重复会误导
+    # extend 只留格式处理器；helpers 已内置，重复会误导  / extend keeps only format handlers; helpers are builtin, duplicates would mislead  / extend keeps only format handlers; helpers are builtin, duplicates would mislead
     for f in ("__init__.py",):
         p = os.path.join(APP, "extend", f)
         os.path.isfile(p) and os.remove(p)
@@ -81,7 +81,7 @@ def main():
     shutil.make_archive(zip_path[:-4], "zip", APP)
     print("zip:", zip_path, flush=True)
 
-    # ---- 4. MSI（cx_Freeze） ----------------------------------------------
+    # ---- 4. MSI（cx_Freeze） ---------------------------------------------- / MSI (cx_Freeze)
     if not SKIP_MSI:
         run([PY, os.path.join("packaging", "setup_cxfreeze.py"), "bdist_msi"])
         msi_src = None

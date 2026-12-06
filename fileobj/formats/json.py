@@ -1,6 +1,6 @@
-"""JSON 文档 格式转换器（单一格式模块）。
+"""JSON 文档 格式转换器（单一格式模块）。  / JSON document format converter (single-format module).  / JSON document format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class JsonHandler(Handler):
-    """json：原文 + 解析后的值，双份。改 value 请同时删掉 text。"""
+    """json：原文 + 解析后的值，双份。改 value 请同时删掉 text。 / json: raw text + parsed value, both kept. If you edit value, delete text too. / json: raw text + parsed value, both kept. If you edit value, delete text too."""
 
     kind = "json"
     lossless = True
@@ -65,7 +65,7 @@ class JsonHandler(Handler):
             fh.write(data)
 
 
-# ---------------------------------------------------------------- URL 快捷方式
+# ---------------------------------------------------------------- URL 快捷方式  / URL shortcuts  / URL shortcuts
 
 
 def register_format() -> None:

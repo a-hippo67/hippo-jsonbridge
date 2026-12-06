@@ -1,21 +1,22 @@
-"""JSON 图形化视图：对象树 -> 节点图（布局是纯函数，可无头测试）。
+"""JSON 图形化视图：对象树 -> 节点图（布局是纯函数，可无头测试）。  / JSON graph view: object tree -> node graph (layout is a pure function, headless-testable).
 
-layout_graph(obj) 返回：
+layout_graph(obj) 返回：  / layout_graph(obj) returns:
 
     {
       "nodes": [{"i", "path", "label", "kind", "x", "y", "w", "h", "leaf"}, ...],
-      "edges": [[父i, 子i], ...],
-      "levels": 层数,
-      "truncated": 是否因 max_nodes 截断,
+      "edges": [[父i, 子i], ...],  / "edges": [[parent_i, child_i], ...],
+      "levels": 层数,  / "levels": number of levels,
+      "truncated": 是否因 max_nodes 截断,  / "truncated": whether cut off by max_nodes,
     }
 
-坐标向右向下增长（x 横向、y 按层）。GraphView 用 QPainter 画出来，
-双击叶子节点弹输入框改值（也提供编程入口 edit_value(path, value)）。
+坐标向右向下增长（x 横向、y 按层）。GraphView 用 QPainter 画出来，  / coordinates grow rightward and downward (x horizontal, y by level). GraphView draws with QPainter;
+双击叶子节点弹输入框改值（也提供编程入口 edit_value(path, value)）。  / double-clicking a leaf pops an input to edit its value (a programmatic edit_value(path, value) is also provided).
 
-编辑回写由工作台完成：apply_edit(path, value) 按 "$.a.b[0]" 路径
-就地改对象。布局、回写两个纯函数都不依赖 Qt。
+编辑回写由工作台完成：apply_edit(path, value) 按 "$.a.b[0]" 路径  / edit writeback is done by the workbench: apply_edit(path, value) follows "$.a.b[0]" paths
+就地改对象。布局、回写两个纯函数都不依赖 Qt。  / to mutate the object in place. Both pure functions (layout, writeback) are Qt-free.
 """
 from __future__ import annotations
+from .i18n import tr  # noqa: E402
 
 from typing import Any, List, Optional, Tuple
 
@@ -28,7 +29,7 @@ __all__ = ["layout_graph", "apply_edit", "parse_scalar", "GraphView"]
 
 
 def parse_scalar(text: str) -> Any:
-    """把图上输入框的文本尽量还原成标量：int/float/bool/null/JSON/字符串。"""
+    """把图上输入框的文本尽量还原成标量：int/float/bool/null/JSON/字符串。 / Best-effort scalar recovery from the node input text: int/float/bool/null/JSON/string."""
     s = text.strip()
     if s == "null" or s == "None":
         return None
@@ -57,15 +58,15 @@ def parse_scalar(text: str) -> Any:
 
 def _label(value: Any, limit: int = 26) -> str:
     if isinstance(value, dict):
-        return "{%d 键}" % len(value)
+        return tr("{%d 键}") % len(value)
     if isinstance(value, list):
-        return "[%d 项]" % len(value)
+        return tr("[%d 项]") % len(value)
     s = str(value).replace("\n", "\\n")
     return s if len(s) <= limit else s[:limit] + "…"
 
 
 def layout_graph(obj: Any, max_nodes: int = 96) -> dict:
-    """对象树 -> 横向叶子计数布局。纯函数：同输入同输出。"""
+    """对象树 -> 横向叶子计数布局。纯函数：同输入同输出。 / Object tree -> horizontal leaf-count layout. Pure function: same input, same output."""
     nodes: List[dict] = []
     edges: List[List[int]] = []
     truncated = [False]
@@ -96,7 +97,7 @@ def layout_graph(obj: Any, max_nodes: int = 96) -> dict:
     if root < 0:
         return {"nodes": [], "edges": [], "levels": 0, "truncated": True}
 
-    # 后序：叶子占一格宽，父节点 = 孩子区间的中心
+    # 后序：叶子占一格宽，父节点 = 孩子区间的中心  / post-order: leaves take one cell wide; a parent sits at the center of its children's span
     order: List[int] = []
 
     def measure(i: int) -> Tuple[float, float]:
@@ -112,7 +113,7 @@ def layout_graph(obj: Any, max_nodes: int = 96) -> dict:
         nodes[i]["x"] = (x0 + x1) / 2 - NODE_W / 2
         return x0, x1
 
-    # 递归深度保护：算层数
+    # 递归深度保护：算层数  / recursion-depth guard: count levels
     def depth(i: int) -> int:
         children = [c[1] for c in edges if c[0] == i]
         return 1 + (max(depth(c) for c in children) if children else 0)
@@ -135,9 +136,9 @@ def layout_graph(obj: Any, max_nodes: int = 96) -> dict:
 
 
 def apply_edit(obj: Any, path: str, value: Any) -> Any:
-    """按 "$.a.b[0]" 路径就地改叶子值；返回同一对象。找不到路径抛 KeyError。"""
+    """按 "$.a.b[0]" 路径就地改叶子值；返回同一对象。找不到路径抛 KeyError。 / Edits a leaf value in place via "$.a.b[0]" paths; returns the same object. Unknown path raises KeyError."""
     if not path.startswith("$"):
-        raise KeyError("路径必须以 $ 开头：%s" % path)
+        raise KeyError(tr("路径必须以 $ 开头：%s") % path)
     keys: list = []
     buf = ""
     i = 1
@@ -163,7 +164,7 @@ def apply_edit(obj: Any, path: str, value: Any) -> Any:
     for k in keys[:-1]:
         node = node[k]
     if not isinstance(node, (dict, list)):
-        raise KeyError("路径 %s 的父层不是容器" % path)
+        raise KeyError(tr("路径 %s 的父层不是容器") % path)
     node[keys[-1]] = value
     return obj
 
@@ -180,7 +181,7 @@ try:
     }
 
     class GraphView(QWidget):
-        """节点图画布。双击叶子节点 -> valueEdited(path, text)。"""
+        """节点图画布。双击叶子节点 -> valueEdited(path, text)。 / Node-graph canvas. Double-click a leaf -> valueEdited(path, text)."""
 
         valueEdited = Signal(str, str)
 
@@ -205,7 +206,7 @@ try:
                     return n
             return None
 
-        def paintEvent(self, event) -> None:  # noqa: N802 (Qt 命名)
+        def paintEvent(self, event) -> None:  # noqa: N802 (Qt naming)
             painter = QPainter(self)
             painter.setRenderHint(QPainter.Antialiasing)
             for a, b in self._graph["edges"]:
@@ -233,9 +234,9 @@ try:
             if node is None or not node.get("leaf"):
                 return
             text, ok = QInputDialog.getText(
-                self, "编辑节点", "路径 %s 的值：" % node["path"],
+                self, tr("编辑节点"), tr("路径 %s 的值：") % node["path"],
                 text=node["label"])
             if ok:
                 self.valueEdited.emit(node["path"], text)
-except ImportError:  # 无 Qt 环境（纯函数测试）时只暴露布局与回写
+except ImportError:  # 无 Qt 环境（纯函数测试）时只暴露布局与回写 / without Qt (pure-function tests) only layout & writeback are exposed
     GraphView = None  # type: ignore[assignment]

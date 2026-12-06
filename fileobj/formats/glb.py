@@ -1,6 +1,6 @@
-"""glTF-Binary 模型 格式转换器（单一格式模块）。
+"""glTF-Binary 模型 格式转换器（单一格式模块）。  / glTF-Binary model format converter (single-format module).  / glTF-Binary model format converter (single-format module).
 
-由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。
+由 _common 提供共享工具；本文件只包含本格式的 Handler 实现与注册。  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.  / shared utilities come from _common; this file only holds this format's Handler implementation and registration.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ._common import (
 )
 
 class GlbHandler(Handler):
-    """glTF-Binary：12 字节头 + JSON chunk + BIN chunk，全部结构化。"""
+    """glTF-Binary：12 字节头 + JSON chunk + BIN chunk，全部结构化。 / glTF-Binary: 12-byte header + JSON chunk + BIN chunk, fully structured. / glTF-Binary: 12-byte header + JSON chunk + BIN chunk, fully structured."""
 
     kind = "gltf-binary"
     name = "glb"
@@ -51,7 +51,7 @@ class GlbHandler(Handler):
             body = raw[pos + 8:pos + 8 + clen]
             chunk = {"type": ctype.decode("latin-1").rstrip("\x00"), "size": clen}
             if chunk["type"] == "JSON":
-                # 原字节为真相（可逆），json 是解析视图；编辑 json 后删掉 data 走重建
+                # 原字节为真相（可逆），json 是解析视图；编辑 json 后删掉 data 走重建  / raw bytes are the truth (reversible); json is the parsed view — after editing json, delete data to trigger rebuild  / raw bytes are the truth (reversible); json is the parsed view — after editing json, delete data to trigger rebuild
                 chunk["data"] = blob(body)
                 try:
                     chunk["json"] = json.loads(body.decode("utf-8"))
@@ -72,11 +72,11 @@ class GlbHandler(Handler):
             ctype = chunk["type"]
             if "data" in chunk:
                 body = unblob(chunk["data"])
-            elif "json" in chunk:   # 用户只留了 json 视图 → 重新序列化
+            elif "json" in chunk:   # 用户只留了 json 视图 → 重新序列化 / user kept only the json view -> re-serialize
                 body = json.dumps(chunk["json"], ensure_ascii=False,
                                   separators=(",", ":")).encode("utf-8")
                 if len(body) % 4:
-                    body += b"\x20" * (4 - len(body) % 4)   # 规范要求空格填充到 4 字节
+                    body += b"\x20" * (4 - len(body) % 4)   # 规范要求空格填充到 4 字节 / spec requires space padding to 4 bytes
             else:
                 raise ValueError("chunk %r 缺少 json/data" % ctype)
             if ctype != "JSON" and len(body) % 4:

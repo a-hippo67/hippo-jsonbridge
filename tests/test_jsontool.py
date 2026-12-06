@@ -1,7 +1,7 @@
-"""jsontool（链式门面 + GUI）回归测试。
+"""jsontool（链式门面 + GUI）回归测试。  / jsontool (chained facade + GUI) regression tests.  / jsontool (chained facade + GUI) regression tests.
 
-跑法：python tests/test_jsontool.py
-约定：测试红了就是没做完，不许删断言变绿。
+跑法：python tests/test_jsontool.py  / Run: python tests/test_jsontool.py  / Run: python tests/test_jsontool.py
+约定：测试红了就是没做完，不许删断言变绿。  / Rule: a red test means the work is not done; deleting assertions to go green is forbidden.  / Rule: a red test means the work is not done; deleting assertions to go green is forbidden.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-SAMPLES = os.path.join(ROOT, "tests", "samples")  # 合并后 ooxml 样例在 tests/samples/
+SAMPLES = os.path.join(ROOT, "tests", "samples")  # 合并后 ooxml 样例在 tests/samples/ / merged ooxml samples live in tests/samples/
 FIX = os.path.join(ROOT, "tests", "fixtures")
 OUT = os.path.join(ROOT, "out")
 
@@ -51,7 +51,7 @@ class TestWordChain(unittest.TestCase):
         flow = jsontool.word.tran(obj, out).verify()
         self.assertIn(flow.done()["verdict"], ("byte-identical", "content-level"))
         from docx import Document
-        Document(out)          # 第三方库能读开
+        Document(out)          # 第三方库能读开 / a third-party lib can open it
 
     def test_semantic_json_builds_docx(self):
         semantic = {
@@ -76,7 +76,7 @@ class TestWordChain(unittest.TestCase):
         flow = jsontool.word.open(os.path.join(SAMPLES, "sample.docx"))
         pkg = flow.json()["content"]["package"]
         n_before = len(pkg["parts"])
-        # 约定：编辑包对象后要删 native，否则 build 走原字节、编辑被无视
+        # 约定：编辑包对象后要删 native，否则 build 走原字节、编辑被无视  / rule: after editing a package object, delete native, or build uses the raw bytes and the edit is ignored  / rule: after editing a package object, delete native, or build uses the raw bytes and the edit is ignored
         flow.json()["content"]["native"] = None
         flow.edit(lambda o: o["content"]["package"]["parts"].append(
             {"name": "/docProps/custom-marker.xml",
@@ -107,7 +107,7 @@ class TestWordChain(unittest.TestCase):
 
 class TestPptRich(unittest.TestCase):
     def test_semantic_pptx_builds_with_rich_shapes(self):
-        """语义 JSON 现在能生成 pptx（含图片/公式/表格/形状），并由 python-pptx 读回。"""
+        """语义 JSON 现在能生成 pptx（含图片/公式/表格/形状），并由 python-pptx 读回。 / Semantic JSON can now generate a pptx (images/formulas/tables/shapes included), read back by python-pptx. / Semantic JSON can now generate a pptx (images/formulas/tables/shapes included), read back by python-pptx."""
         png = base64.b64decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==")
         semantic = {
@@ -130,11 +130,11 @@ class TestPptRich(unittest.TestCase):
         self.assertTrue(any("Picture" in n for n in names), names)
         import zipfile
         s = zipfile.ZipFile(out).read("ppt/slides/slide1.xml").decode("utf-8")
-        self.assertIn('Requires="a14"', s)      # 公式的 MC Choice
-        self.assertIn("a14:m", s)               # DrawingML 上下文里的 OMML 容器
-        self.assertIn("m:f", s)                 # OMML 分式（a14:m 内直接放 OMML）
-        self.assertIn("a:blip", s)              # 图片
-        self.assertIn("a:tbl", s)               # 表格
+        self.assertIn('Requires="a14"', s)      # 公式的 MC Choice / MC Choice for formulas
+        self.assertIn("a14:m", s)               # DrawingML 上下文里的 OMML 容器 / OMML container in DrawingML context
+        self.assertIn("m:f", s)                 # OMML 分式（a14:m 内直接放 OMML） / OMML fraction (OMML placed directly inside a14:m)
+        self.assertIn("a:blip", s)              # 图片 / picture
+        self.assertIn("a:tbl", s)               # 表格 / table
 
     def test_full_json_pptx_roundtrips(self):
         obj = jsontool.ppt.json(os.path.join(SAMPLES, "sample.pptx"))
@@ -146,7 +146,7 @@ class TestPptRich(unittest.TestCase):
 class TestOtherNamespaces(unittest.TestCase):
     def test_image_pixel_only_chain(self):
         obj = jsontool.image.json(os.path.join(FIX, "alpha.png"))
-        obj["content"]["native"] = None          # 强制像素重编码
+        obj["content"]["native"] = None          # 强制像素重编码 / force pixel re-encode
         out = tmp("jt_pixel.png")
         jsontool.image.tran(obj, out)
         from PIL import Image
@@ -159,7 +159,7 @@ class TestOtherNamespaces(unittest.TestCase):
         out = tmp("jt_track.mp3")
         flow.tran(out)
         again = jsontool.audio.json(out)
-        # ID3v1 无编码声明：中文按简中惯例以 GBK 字节写回，读回是 latin-1 视图
+        # ID3v1 无编码声明：中文按简中惯例以 GBK 字节写回，读回是 latin-1 视图  / ID3v1 has no encoding declaration: Chinese is written back as GBK bytes per Simplified-Chinese convention; reading back yields a latin-1 view  / ID3v1 has no encoding declaration: Chinese is written back as GBK bytes per Simplified-Chinese convention; reading back yields a latin-1 view
         title_gbk = again["content"]["id3v1"]["title"].encode("latin-1").decode("gbk")
         self.assertEqual(title_gbk, "链式改的标题")
 
@@ -200,7 +200,7 @@ class TestFlowBasics(unittest.TestCase):
 
 
 class TestGuiSmoke(unittest.TestCase):
-    """无头 GUI：不开 mainloop，直接驱动方法。"""
+    """无头 GUI：不开 mainloop，直接驱动方法。 / Headless GUI: no mainloop; methods driven directly. / Headless GUI: no mainloop; methods driven directly."""
 
     @classmethod
     def setUpClass(cls):
@@ -229,11 +229,11 @@ class TestGuiSmoke(unittest.TestCase):
         rep = self.app.tran_to(tmp("jt_gui.docx"))
         self.assertTrue(os.path.exists(rep["output"]))
         from docx import Document
-        Document(rep["output"])          # 第三方库能读开
+        Document(rep["output"])          # 第三方库能读开 / a third-party lib can open it
 
     def test_03_edit_and_rebuild(self):
         obj = json.loads(self.app.editor.get("1.0", "end-1c"))
-        obj["meta"]["sha256"] = obj["meta"]["sha256"]      # 原样；只验证可再应用
+        obj["meta"]["sha256"] = obj["meta"]["sha256"]      # 原样；只验证可再应用 / unchanged; only verify it can be re-applied
         self.app.editor.delete("1.0", "end")
         self.app.editor.insert("1.0", json.dumps(obj, ensure_ascii=False, indent=2))
         applied = self.app.apply_editor()
@@ -256,7 +256,7 @@ class TestGuiSmoke(unittest.TestCase):
 
 
 class TestSemanticPptCompatibility(unittest.TestCase):
-    """真实语义 JSON 的字段兼容：EMU 坐标 / shape 别名 / font / 多行 / 背景。"""
+    """真实语义 JSON 的字段兼容：EMU 坐标 / shape 别名 / font / 多行 / 背景。 / Field compatibility of a real semantic JSON: EMU coords / shape aliases / font / multiline / background. / Field compatibility of a real semantic JSON: EMU coords / shape aliases / font / multiline / background."""
 
     def test_emu_coords_font_multiline_background_and_shapes(self):
         import zipfile
@@ -284,10 +284,10 @@ class TestSemanticPptCompatibility(unittest.TestCase):
         prs = Presentation(out)
         self.assertEqual(len(prs.slides), 1)
         slide = prs.slides[0]
-        # 坐标按 EMU 解析（0.87 英寸），不是乘 914400 跑飞
+        # 坐标按 EMU 解析（0.87 英寸），不是乘 914400 跑飞  / coords parsed as EMU (0.87 inch), not runaway-multiplied by 914400  / coords parsed as EMU (0.87 inch), not runaway-multiplied by 914400
         sh = [s for s in slide.shapes if s.has_text_frame and "第一行" in s.text_frame.text][0]
         self.assertAlmostEqual(sh.left / 914400, 800000 / 914400, places=2)
-        self.assertEqual(len(sh.text_frame.paragraphs), 2)  # \n → 2 段
+        self.assertEqual(len(sh.text_frame.paragraphs), 2)  # \n -> 2 paragraphs
         run = sh.text_frame.paragraphs[0].runs[0]
         self.assertEqual(run.font.name, "Microsoft YaHei")
         self.assertTrue(run.font.bold)
@@ -296,12 +296,12 @@ class TestSemanticPptCompatibility(unittest.TestCase):
         self.assertIn("rightArrow", s)
         self.assertIn("roundRect", s)
         self.assertIn("<p:bg>", s)
-        self.assertIn("sz=\"2800\"", s)       # 28pt → 百分之一磅
+        self.assertIn("sz=\"2800\"", s)       # 28pt -> hundredths of a point
         self.assertIn("noFill", s)            # line:"none"
 
 
 class TestSidefile(unittest.TestCase):
-    """副文件五模式（binary/text/local/url/base64）+ 导出 + 端到端。"""
+    """副文件五模式（binary/text/local/url/base64）+ 导出 + 端到端。 / Five sidecar modes (binary/text/local/url/base64) + export + end-to-end. / Five sidecar modes (binary/text/local/url/base64) + export + end-to-end."""
 
     def setUp(self):
         import io
@@ -370,7 +370,7 @@ class TestSidefile(unittest.TestCase):
         m1 = self.sf.load_media({"$media": url, "kind": "url"})
         self.assertEqual(m1.data, self.png)
         self.assertTrue(m1.cached_path and os.path.isfile(m1.cached_path))
-        # 关掉服务器再读一次 -> 命中缓存
+        # 关掉服务器再读一次 -> 命中缓存  / stop the server, read again -> cache hit  / stop the server, read again -> cache hit
         srv.shutdown()
         m2 = self.sf.load_media({"$media": url, "kind": "url"})
         self.assertEqual(m2.data, self.png)
@@ -391,19 +391,19 @@ class TestSidefile(unittest.TestCase):
         ]}
         out, files = self.sf.export_sidecars(obj, self.d, min_len=64)
         self.assertEqual(len(files), 2)
-        # 新协议：path 是包内路径，type=file，data 指向副文件；不再产出 $media
+        # 新协议：path 是包内路径，type=file，data 指向副文件；不再产出 $media  / new protocol: path is the in-package path, type=file, data points at the sidecar; $media no longer produced  / new protocol: path is the in-package path, type=file, data points at the sidecar; $media no longer produced
         self.assertEqual(out["blocks"][0]["data"]["type"], "file")
         self.assertTrue(out["blocks"][0]["data"]["path"].startswith("files/blob-1."))
         self.assertTrue(out["blocks"][1]["data"]["path"].startswith("files/blob-2."))
-        # 短字符串不受影响
+        # 短字符串不受影响  / short strings unaffected  / short strings unaffected
         obj2 = {"note": "short", "list": [1, "ok"]}
         out2, f2 = self.sf.export_sidecars(obj2, self.d)
         self.assertEqual((out2, f2), (obj2, []))
-        # 引用可解析回同样的字节
+        # 引用可解析回同样的字节  / the reference resolves back to the same bytes  / the reference resolves back to the same bytes
         with self.sf.base_dir_context(self.d):
             for blk in out["blocks"]:
                 self.assertEqual(self.sf.load_media(blk["data"]).data, self.png)
-        # 端到端：内联版与副文件版转出的 docx 媒体一致
+        # 端到端：内联版与副文件版转出的 docx 媒体一致  / end-to-end: docx media identical between the inline and sidecar versions  / end-to-end: docx media identical between the inline and sidecar versions
         inline = {"kind": "word", "title": "t", "blocks": [
             {"type": "picture", "data": "data:image/png;base64," + b64, "width": 72}]}
         sidecar = {"kind": "word", "title": "t", "blocks": [
@@ -421,7 +421,7 @@ class TestSidefile(unittest.TestCase):
 
 
 class TestLowMemory(unittest.TestCase):
-    """低内存模式：spill 落盘、峰值统计、往返自证、gzip 输入。"""
+    """低内存模式：spill 落盘、峰值统计、往返自证、gzip 输入。 / Low-memory mode: spill to disk, peak stats, roundtrip self-check, gzip input. / Low-memory mode: spill to disk, peak stats, roundtrip self-check, gzip input."""
 
     def setUp(self):
         import shutil
@@ -438,14 +438,14 @@ class TestLowMemory(unittest.TestCase):
         self.assertEqual(self.spill.unspill(p1), obj)
         p2 = self.spill.spill(obj, os.path.join(self.d, "b.json"), gzip_on=False)
         self.assertEqual(self.spill.unspill(p2), obj)
-        # 落盘文件确实是合法 gzip
+        # 落盘文件确实是合法 gzip  / the written file really is valid gzip  / the written file really is valid gzip
         import gzip
         with gzip.open(p1, "rt", encoding="utf-8") as fh:
             self.assertEqual(_json.load(fh), obj)
 
     def test_memory_watch_peak_positive(self):
         with self.spill.MemoryWatch() as w:
-            _ = "y" * (2 * 1024 * 1024)          # 新分配 ~2MB（新字符串）
+            _ = "y" * (2 * 1024 * 1024)          # 新分配 ~2MB（新字符串） / fresh ~2MB allocation (new string)
             del _
         self.assertGreater(w.peak_mb, 1.0)
         self.assertIn("peak_mb", w.report())

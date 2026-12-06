@@ -1,8 +1,8 @@
-"""ICO 图标 格式转换器（单一格式模块）。
+"""ICO 图标 格式转换器（单一格式模块）。  / ICO icon format converter (single-format module).  / ICO icon format converter (single-format module).
 
-ICONDIR + N 个 ICONDIRENTRY + 图像数据（BMP 或内嵌 PNG）。
-build 重算图像偏移：未改动条目字节级一致；替换/增删图像也能落对位。
-有 Pillow 时附每帧尺寸与真实格式。
+ICONDIR + N 个 ICONDIRENTRY + 图像数据（BMP 或内嵌 PNG）。  / ICONDIR + N ICONDIRENTRY entries + image data (BMP or embedded PNG).  / ICONDIR + N ICONDIRENTRY entries + image data (BMP or embedded PNG).
+build 重算图像偏移：未改动条目字节级一致；替换/增删图像也能落对位。  / build recomputes image offsets: untouched entries stay byte-identical; replaced/added/removed images still land correctly.  / build recomputes image offsets: untouched entries stay byte-identical; replaced/added/removed images still land correctly.
+有 Pillow 时附每帧尺寸与真实格式。  / with Pillow, per-frame size and real format are included.  / with Pillow, per-frame size and real format are included.
 """
 from __future__ import annotations
 

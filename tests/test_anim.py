@@ -1,7 +1,7 @@
-"""anim 动画场景 + tts 朗读 + 渲染层 的测试。
+"""anim 动画场景 + tts 朗读 + 渲染层 的测试。  / Tests for anim scenes + tts narration + the rendering layer.  / Tests for anim scenes + tts narration + the rendering layer.
 
-真材实料：TTS 真生成 WAV 并量时长，HTML 真断言内容，GIF 真渲染帧数，
-帧像素真抽查（苹果落点、背景切换）。
+真材实料：TTS 真生成 WAV 并量时长，HTML 真断言内容，GIF 真渲染帧数，  / the real thing: TTS actually generates WAVs and measures durations, HTML really asserts content, GIF really renders frames,  / the real thing: TTS actually generates WAVs and measures durations, HTML really asserts content, GIF really renders frames,
+帧像素真抽查（苹果落点、背景切换）。  / and frame pixels are really spot-checked (apple landing spot, background switch).  / and frame pixels are really spot-checked (apple landing spot, background switch).
 """
 import json
 import os
@@ -12,7 +12,7 @@ from jsontool import anim, animrender, tts
 
 
 def _scene(**over):
-    """最小合法场景。"""
+    """最小合法场景。 / A minimal valid scene. / A minimal valid scene."""
     s = {
         "kind": "anim", "version": 1,
         "stage": {"width": 400, "height": 300, "background": "#ffffff"},
@@ -80,7 +80,7 @@ class TestTracks(unittest.TestCase):
         scene = _scene()
         mid = anim.eval_at(scene, 1.5)
         c = [x for x in mid["sprites"] if x["id"] == "c"][0]
-        self.assertAlmostEqual(c["x"], 100.0, places=1)  # 半程
+        self.assertAlmostEqual(c["x"], 100.0, places=1)  # 半程 / halfway
         end = anim.eval_at(scene, 3.0)
         c2 = [x for x in end["sprites"] if x["id"] == "c"][0]
         self.assertAlmostEqual(c2["x"], 200.0, places=1)
@@ -90,7 +90,7 @@ class TestTracks(unittest.TestCase):
         s["timeline"][1]["ease"] = "out"
         v = anim.eval_at(s, 1.25)   # u=0.25
         c = [x for x in v["sprites"] if x["id"] == "c"][0]
-        self.assertGreater(c["x"], 50.0)   # out 在前段跑得比 linear(50) 快
+        self.assertGreater(c["x"], 50.0)   # out 在前段跑得比 linear(50) 快 / out runs faster than linear(50) early on
 
     def test_bubble_window(self):
         scene = _scene()
@@ -146,7 +146,7 @@ class TestAudio(unittest.TestCase):
         for c in rep["clips"]:
             self.assertTrue(os.path.isfile(c["wav"]))
             self.assertGreater(c["duration"], 0.3)
-        # 同文案缓存复用：重复跑不再新增文件
+        # 同文案缓存复用：重复跑不再新增文件  / cache reuse for identical texts: reruns add no new files  / cache reuse for identical texts: reruns add no new files
         n1 = len(os.listdir(os.path.join(self.tmp, "narration")))
         rep2 = anim.prepare_audio(scene, self.tmp)
         self.assertEqual(n1, len(os.listdir(os.path.join(self.tmp, "narration"))))
@@ -167,12 +167,12 @@ class TestRender(unittest.TestCase):
         self.assertIn("data:audio/wav", html)
         self.assertEqual(rep["narrations"], 3)
         self.assertGreater(rep["duration"], 8.0)
-        # fx 取值必须按动作类型门控（回归：曾把 highlight 也当 shake 渲染振动）
+        # fx 取值必须按动作类型门控（回归：曾把 highlight 也当 shake 渲染振动）  / fx lookup must be gated by action type (regression: highlight was once rendered as a shake)  / fx lookup must be gated by action type (regression: highlight was once rendered as a shake)
         self.assertIn('kind==="hl" && do_==="highlight"', html)
         self.assertIn('kind==="sh" && do_==="shake"', html)
 
     def test_shake_freq_and_isolation(self):
-        """shake 用 freq 控频；highlight 不产生位移。"""
+        """shake 用 freq 控频；highlight 不产生位移。 / shake uses freq for frequency; highlight produces no displacement. / shake uses freq for frequency; highlight produces no displacement."""
         import math as m
         s = {"kind": "anim", "version": 1,
              "stage": {"width": 400, "height": 200, "background": "#fff"},
@@ -182,14 +182,14 @@ class TestRender(unittest.TestCase):
                            "dur": 1.0, "amp": 10, "freq": 10}]}
         tracks, _, dur = anim.build_tracks(s, {})
         fx = tracks["a"]["fx"][0]
-        # 统一顺序 (do, t0, t1, amp, freq)——与 JS 端解构一致
+        # 统一顺序 (do, t0, t1, amp, freq)——与 JS 端解构一致  / unified order (do, t0, t1, amp, freq) — matches the JS-side destructure  / unified order (do, t0, t1, amp, freq) — matches the JS-side destructure
         self.assertEqual(fx[0], "shake")
         self.assertEqual(fx[3], 10.0)
         self.assertEqual(fx[4], 10.0)          # freq=10Hz
-        # t=0.025s 时 sin(2π·10·0.025)=1 -> fx 段在窗口内
+        # t=0.025s 时 sin(2π·10·0.025)=1 -> fx 段在窗口内  / at t=0.025s, sin(2π·10·0.025)=1 -> the fx segment is inside the window  / at t=0.025s, sin(2π·10·0.025)=1 -> the fx segment is inside the window
         st = anim.eval_at(s, 0.025, {})
         self.assertAlmostEqual(st["sprites"][0]["fx"][0][4], 10.0)
-        # highlight 动作的 fx 不含位移语义（渲染端按 do_ 分流）
+        # highlight 动作的 fx 不含位移语义（渲染端按 do_ 分流）  / highlight's fx carries no displacement semantics (renderer branches on do_)  / highlight's fx carries no displacement semantics (renderer branches on do_)
         s2 = {"kind": "anim", "version": 1,
               "stage": {"width": 400, "height": 200, "background": "#fff"},
               "sprites": [{"id": "a", "type": "circle", "x": 200, "y": 100,
@@ -203,10 +203,10 @@ class TestRender(unittest.TestCase):
         scene = anim.sample_scene("math")
         img = animrender.render_frame(scene, 4.2, (480, 270))
         px = img.load()
-        # t=4.2 时 a2 已在 (430,300) -> 画布 (215,150)，应为红
+        # t=4.2 时 a2 已在 (430,300) -> 画布 (215,150)，应为红  / at t=4.2, a2 is already at (430,300) -> canvas (215,150), expected red  / at t=4.2, a2 is already at (430,300) -> canvas (215,150), expected red
         self.assertGreater(px[215, 150][0], 180)
         self.assertLess(px[215, 150][2], 120)
-        # t=11 背景已切换 #fffaf0
+        # t=11 背景已切换 #fffaf0  / at t=11 the background has switched to #fffaf0  / at t=11 the background has switched to #fffaf0
         img2 = animrender.render_frame(scene, 11.0, (480, 270))
         self.assertEqual(img2.load()[10, 10], (255, 250, 240))
 
@@ -218,7 +218,7 @@ class TestRender(unittest.TestCase):
         self.assertGreaterEqual(rep["frames"], 2)
         from PIL import Image
         with Image.open(out) as im:
-            # Pillow 会把完全相同的连续帧合并（延长时长），帧数只会少不会丢内容
+            # Pillow 会把完全相同的连续帧合并（延长时长），帧数只会少不会丢内容  / Pillow merges identical consecutive frames (extending durations); frame count only shrinks, no content is lost  / Pillow merges identical consecutive frames (extending durations); frame count only shrinks, no content is lost
             self.assertLessEqual(getattr(im, "n_frames", 1), rep["frames"])
             self.assertGreaterEqual(getattr(im, "n_frames", 1), 2)
 
@@ -231,7 +231,7 @@ class TestRender(unittest.TestCase):
             self.assertEqual(im.size, (480, 270))
 
     def test_mp4_with_narration(self):
-        """anim_to_mp4：H.264 视频 + AAC 旁白音轨（ffmpeg 管道直喂）。"""
+        """anim_to_mp4：H.264 视频 + AAC 旁白音轨（ffmpeg 管道直喂）。 / anim_to_mp4: H.264 video + AAC narration track (piped straight to ffmpeg). / anim_to_mp4: H.264 video + AAC narration track (piped straight to ffmpeg)."""
         scene = anim.sample_scene("math")
         out = os.path.join(self.tmp, "a.mp4")
         rep = animrender.anim_to_mp4(scene, out, fps=10, scale=0.25)
@@ -240,11 +240,11 @@ class TestRender(unittest.TestCase):
         self.assertGreater(rep["frames"], 50)
         with open(out, "rb") as fh:
             head = fh.read(16)
-        self.assertIn(b"ftyp", head)                       # 合法 MP4 容器
+        self.assertIn(b"ftyp", head)                       # 合法 MP4 容器 / valid MP4 container
         self.assertGreater(rep["size"], 20000)
 
     def test_mix_narration(self):
-        """混轨：旁白按 at 偏移落位、时长覆盖主轨、16bit 单声道。"""
+        """混轨：旁白按 at 偏移落位、时长覆盖主轨、16bit 单声道。 / Track mixing: narration offset by at, its duration covers the main track, 16-bit mono. / Track mixing: narration offset by at, its duration covers the main track, 16-bit mono."""
         import wave
         scene = anim.sample_scene("math")
         tmp = self.tmp
@@ -262,7 +262,7 @@ class TestRender(unittest.TestCase):
         samples = _array.array("h")
         samples.frombytes(frames)
         peak = max(abs(s) for s in samples)
-        self.assertGreater(peak, 1000)                     # 真语音信号非静音
+        self.assertGreater(peak, 1000)                     # 真语音信号非静音 / real speech signal, not silence
 
 
 class TestCli(unittest.TestCase):

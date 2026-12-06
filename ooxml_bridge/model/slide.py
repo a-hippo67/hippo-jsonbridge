@@ -1,7 +1,7 @@
-"""PresentationML 语义对象：Slide(演示文稿) / SlidePage / Shape / TableFrame。
+"""PresentationML 语义对象：Slide(演示文稿) / SlidePage / Shape / TableFrame。  / PresentationML semantic objects: Slide (presentation) / SlidePage / Shape / TableFrame.  / PresentationML semantic objects: Slide (presentation) / SlidePage / Shape / TableFrame.
 
-幻灯片文本藏在 ``p:sp/p:txBody/a:p/a:r/a:t`` 四层里，改文字时保留第一段的
-``a:pPr`` 和第一个 run 的 ``a:rPr``，字号/颜色/字体才不会掉。
+幻灯片文本藏在 ``p:sp/p:txBody/a:p/a:r/a:t`` 四层里，改文字时保留第一段的  / slide text hides four levels deep in ``p:sp/p:txBody/a:p/a:r/a:t``; when editing text we keep the first paragraph's  / slide text hides four levels deep in ``p:sp/p:txBody/a:p/a:r/a:t``; when editing text we keep the first paragraph's
+``a:pPr`` 和第一个 run 的 ``a:rPr``，字号/颜色/字体才不会掉。  / ``a:pPr`` and the first run's ``a:rPr`` so font size/color/family survive.  / ``a:pPr`` and the first run's ``a:rPr`` so font size/color/family survive.
 """
 from __future__ import annotations
 
@@ -98,7 +98,7 @@ def _set_text_frame_text(tx_body: etree._Element, value: str) -> None:
 
 
 class Shape(Node):
-    """文本框 / 占位符 / 自选图形。"""
+    """文本框 / 占位符 / 自选图形。 / Text box / placeholder / preset shape. / Text box / placeholder / preset shape."""
 
     kind = "shape"
 
@@ -184,7 +184,7 @@ class Picture(Node):
 
 
 class TableFrame(Node):
-    """``p:graphicFrame`` 里包着的表格。"""
+    """``p:graphicFrame`` 里包着的表格。 / A table wrapped in ``p:graphicFrame``. / A table wrapped in ``p:graphicFrame``."""
 
     kind = "table"
 
@@ -246,7 +246,7 @@ def _shapes_of(parent: Node, container: etree._Element) -> List[Node]:
 
 
 class SlidePage(Node):
-    """一页幻灯片。"""
+    """一页幻灯片。 / One slide. / One slide."""
 
     kind = "slide"
 
@@ -297,12 +297,12 @@ class SlidePage(Node):
                 return part.name.rsplit("/", 1)[-1].rsplit(".", 1)[0]
         return ""
 
-    # ---------- 编辑 ----------
+    # ---------- 编辑 ----------  / edit  / edit
 
     def add_textbox(self, text: str, left: int = 914400, top: int = 914400,
                     width: int = 5486400, height: int = 914400,
                     font: Optional[Dict[str, Any]] = None) -> Shape:
-        """单位 EMU（1 英寸 = 914400）。font 可含 name/size/bold/italic/color。"""
+        """单位 EMU（1 英寸 = 914400）。font 可含 name/size/bold/italic/color。 / Units are EMU (1 inch = 914400). font may include name/size/bold/italic/color. / Units are EMU (1 inch = 914400). font may include name/size/bold/italic/color."""
         max_id = 1
         for cnv in self.sp_tree.iter(P("cNvPr")):
             try:
@@ -361,28 +361,28 @@ class SlidePage(Node):
     def add_picture(self, source, name: str = "Picture", left: int = 914400,
                     top: int = 914400, width: int = 2743200, height: int = 1828800,
                     descr: str = "") -> Dict[str, Any]:
-        """插入图片：字节存 ppt/media，靠 RT['image'] 关系关联（见 pptx_rich）。"""
+        """插入图片：字节存 ppt/media，靠 RT['image'] 关系关联（见 pptx_rich）。 / Inserts an image: bytes stored in ppt/media, linked via the RT['image'] relationship (see pptx_rich). / Inserts an image: bytes stored in ppt/media, linked via the RT['image'] relationship (see pptx_rich)."""
         from ..pptx_rich import add_picture
         return add_picture(self, source, name, left, top, width, height, descr)
 
     def add_math(self, expr: str, left: int = 914400, top: int = 914400,
                  width: int = 4572000, height: int = 914400,
                  display: bool = False) -> etree._Element:
-        """插入公式（mc:AlternateContent + a14:m + OMML + Fallback）。"""
+        """插入公式（mc:AlternateContent + a14:m + OMML + Fallback）。 / Inserts a formula (mc:AlternateContent + a14:m + OMML + Fallback). / Inserts a formula (mc:AlternateContent + a14:m + OMML + Fallback)."""
         from ..pptx_rich import add_math
         return add_math(self, expr, left, top, width, height, display)
 
     def add_shape(self, kind: str = "rect", text: str = "", left: int = 914400,
                   top: int = 914400, width: int = 1828800, height: int = 914400,
                   fill: Optional[str] = None, line: Optional[str] = None) -> etree._Element:
-        """插入自选图形（矩形/圆/箭头等），支持填充和线条颜色。"""
+        """插入自选图形（矩形/圆/箭头等），支持填充和线条颜色。 / Inserts a preset shape (rectangle/circle/arrow, etc.) with fill and line colors. / Inserts a preset shape (rectangle/circle/arrow, etc.) with fill and line colors."""
         from ..pptx_rich import add_shape
         return add_shape(self, kind, text, left, top, width, height, fill, line)
 
     def add_table(self, rows: int, cols: int, values=None,
                   left: int = 914400, top: int = 914400,
                   width: int = 5486400, height: int = 1828800) -> TableFrame:
-        """插入表格（p:graphicFrame + a:tbl），按 §19.3.1.21。"""
+        """插入表格（p:graphicFrame + a:tbl），按 §19.3.1.21。 / Inserts a table (p:graphicFrame + a:tbl), per §19.3.1.21. / Inserts a table (p:graphicFrame + a:tbl), per §19.3.1.21."""
         values = values or []
         max_id = 1
         for cnv in self.sp_tree.iter(P("cNvPr")):
@@ -443,7 +443,7 @@ class SlidePage(Node):
 
 
 class Slide:
-    """一份 .pptx 的对象视图。"""
+    """一份 .pptx 的对象视图。 / An object view of a .pptx. / An object view of a .pptx."""
 
     kind = "slide"
     EMU_PER_INCH = 914400
@@ -458,7 +458,7 @@ class Slide:
         from ..codec import open_document
         return open_document(src, "pptx")
 
-    # ---------- 结构 ----------
+    # ---------- 结构 ----------  / structure  / structure
 
     @property
     def slides(self) -> List[SlidePage]:
@@ -497,12 +497,12 @@ class Slide:
     def text(self) -> str:
         return "\n".join("=== slide %d ===\n%s" % (s.index + 1, s.text) for s in self.slides)
 
-    # ---------- 编辑 ----------
+    # ---------- 编辑 ----------  / edit  / edit
 
     def add_slide(self, blank: bool = True) -> SlidePage:
-        """追加一页。blank=True 时用版式里最"空"的那个（通常是 blank）。"""
+        """追加一页。blank=True 时用版式里最"空"的那个（通常是 blank）。 / Appends a slide. With blank=True uses the "emptiest" layout (usually blank). / Appends a slide. With blank=True uses the "emptiest" layout (usually blank)."""
         layout_part = self._pick_layout(blank)
-        # 新 slide part
+        # 新 slide part  / new slide part  / new slide part
         n = 1
         partname = "/ppt/slides/slide%d.xml" % n
         while self.package.get(partname) is not None:
@@ -521,11 +521,11 @@ class Slide:
         part = self.package.add_part(partname, CT["slide"], xml)
         rel = part.rels.add(RT["slideLayout"],
                             self.package_rel_target(part, layout_part))
-        # presentation 的关系 + sldIdLst
+        # presentation 的关系 + sldIdLst  / presentation relationships + sldIdLst  / presentation relationships + sldIdLst
         pres_rel = self.part.rels.add(RT["slide"], "slides/" + partname.rsplit("/", 1)[-1])
         lst = self.part.root.find(P("sldIdLst"))
         if lst is None:
-            # schema 里 sldIdLst 必须排在 sldSz 之前
+            # schema 里 sldIdLst 必须排在 sldSz 之前  / schema requires sldIdLst before sldSz  / schema requires sldIdLst before sldSz
             lst = etree.Element(P("sldIdLst"))
             anchor = self.part.root.find(P("sldSz"))
             if anchor is not None:
@@ -551,7 +551,7 @@ class Slide:
         if not layouts:
             return None
         if blank:
-            # 版式名里带 blank 的优先，否则取最后一个（通常是空白版式）
+            # 版式名里带 blank 的优先，否则取最后一个（通常是空白版式）  / layouts with "blank" in the name win; otherwise take the last one (usually the blank layout)  / layouts with "blank" in the name win; otherwise take the last one (usually the blank layout)
             for part in layouts:
                 if "blank" in part.name.lower():
                     return part
@@ -566,7 +566,7 @@ class Slide:
         return posixpath.relpath(target_part.name.lstrip("/"),
                                  posixpath.dirname(source_part.name.lstrip("/")) or ".")
 
-    # ---------- 输出 ----------
+    # ---------- 输出 ----------  / output  / output
 
     def to_dict(self) -> Dict[str, Any]:
         return {

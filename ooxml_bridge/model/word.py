@@ -1,7 +1,7 @@
-"""WordprocessingML 语义对象：Word / Paragraph / Run / Table / Cell。
+"""WordprocessingML 语义对象：Word / Paragraph / Run / Table / Cell。  / WordprocessingML semantic objects: Word / Paragraph / Run / Table / Cell.  / WordprocessingML semantic objects: Word / Paragraph / Run / Table / Cell.
 
-对象直接包住 ``w:`` 元素。改 ``paragraph.text``，删掉的只是 run，段落属性
-（pPr）和第一个 run 的字符属性（rPr）会被留下来当模板 —— 这样"改文字不掉格式"。
+对象直接包住 ``w:`` 元素。改 ``paragraph.text``，删掉的只是 run，段落属性  / objects wrap ``w:`` elements directly. Editing ``paragraph.text`` only deletes runs; the paragraph properties  / objects wrap ``w:`` elements directly. Editing ``paragraph.text`` only deletes runs; the paragraph properties
+（pPr）和第一个 run 的字符属性（rPr）会被留下来当模板 —— 这样"改文字不掉格式"。  / (pPr) and the first run's character properties (rPr) are kept as a template — "edit text without losing formatting".  / (pPr) and the first run's character properties (rPr) are kept as a template — "edit text without losing formatting".
 """
 from __future__ import annotations
 
@@ -25,9 +25,9 @@ W_PPR = qn("w", "pPr")
 W_RPR = qn("w", "rPr")
 W_TEXPR = qn("w", "t")
 
-#: CT_RPr 子元素顺序（ECMA-376 §17.3.2.28，xsd:sequence）。
-#: 编辑 API 按任意顺序设置属性时，必须把元素插到正确位置，否则 PowerPoint /
-#: Word 严格校验会判"文件损坏可修复"（与 pptx 的 a:rPr 顺序坑同源）。
+#: CT_RPr 子元素顺序（ECMA-376 §17.3.2.28，xsd:sequence）。  / CT_RPr child-element order (ECMA-376 §17.3.2.28, xsd:sequence).  / CT_RPr child-element order (ECMA-376 §17.3.2.28, xsd:sequence).
+#: 编辑 API 按任意顺序设置属性时，必须把元素插到正确位置，否则 PowerPoint /  / when edit APIs set properties in any order, elements must be inserted at the correct position, or strict  / when edit APIs set properties in any order, elements must be inserted at the correct position, or strict
+#: Word 严格校验会判"文件损坏可修复"（与 pptx 的 a:rPr 顺序坑同源）。  / Office validation flags "the file is corrupt and repairable" (same root as the pptx a:rPr ordering trap).  / Office validation flags "the file is corrupt and repairable" (same root as the pptx a:rPr ordering trap).
 _RPR_ORDER = (
     "rStyle", "rFonts", "b", "bCs", "i", "iCs", "caps", "smallCaps", "strike",
     "dstrike", "outline", "shadow", "emboss", "imprint", "noProof", "snapToGrid",
@@ -38,7 +38,7 @@ _RPR_ORDER = (
 
 
 def _rpr_child(rpr: etree._Element, tag: str) -> etree._Element:
-    """取得/创建 rPr 子元素，并按 CT_RPr 顺序插入（不追加到末尾）。"""
+    """取得/创建 rPr 子元素，并按 CT_RPr 顺序插入（不追加到末尾）。 / Gets/creates rPr children and inserts them in CT_RPr order (never appended at the end). / Gets/creates rPr children and inserts them in CT_RPr order (never appended at the end)."""
     el = rpr.find(tag)
     if el is not None:
         return el
@@ -323,7 +323,7 @@ class Table(Node):
 
 
 class Word:
-    """一份 .docx 的对象视图。"""
+    """一份 .docx 的对象视图。 / An object view of a .docx. / An object view of a .docx."""
 
     kind = "word"
 
@@ -342,7 +342,7 @@ class Word:
         from ..codec import open_document
         return open_document(src, "docx")
 
-    # ---------- 结构 ----------
+    # ---------- 结构 ----------  / structure  / structure
 
     @property
     def paragraphs(self) -> List[Paragraph]:
@@ -390,10 +390,10 @@ class Word:
                     out[etree.QName(el).localname] = el.text
         return out
 
-    # ---------- 编辑 ----------
+    # ---------- 编辑 ----------  / edit  / edit
 
     def _insert_index(self) -> int:
-        """新块插在最后，但永远排在 sectPr 之前。"""
+        """新块插在最后，但永远排在 sectPr 之前。 / New blocks go last but always before sectPr. / New blocks go last but always before sectPr."""
         sect = self._body.find(qn("w", "sectPr"))
         if sect is not None:
             return list(self._body).index(sect)
@@ -416,12 +416,12 @@ class Word:
 
     def add_picture(self, source, width_pt: float = 288,
                     height_pt=None, name: str = "Picture") -> dict:
-        """追加一张图片（路径/bytes/base64/data URI），返回关系信息。"""
+        """追加一张图片（路径/bytes/base64/data URI），返回关系信息。 / Appends an image (path/bytes/base64/data URI), returning relationship info. / Appends an image (path/bytes/base64/data URI), returning relationship info."""
         from ..word_rich import add_picture
         return add_picture(self, source, width_pt, height_pt, name)
 
     def add_math(self, expr: str):
-        """追加一段 OMML 公式（frac/sqrt/上下标/普通文本）。"""
+        """追加一段 OMML 公式（frac/sqrt/上下标/普通文本）。 / Appends an OMML formula (frac/sqrt/scripts/plain text). / Appends an OMML formula (frac/sqrt/scripts/plain text)."""
         from ..word_rich import add_math
         return add_math(self, expr)
 
@@ -459,7 +459,7 @@ class Word:
         self.part.mark_dirty()
         return Table(tbl, None, self.part)
 
-    # ---------- 输出 ----------
+    # ---------- 输出 ----------  / output  / output
 
     def to_dict(self) -> Dict[str, Any]:
         return {

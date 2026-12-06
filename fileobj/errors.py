@@ -1,4 +1,4 @@
-"""异常。扁平，好抓。"""
+"""异常。扁平，好抓。 / Exceptions. Flat, easy to catch. / Exceptions. Flat, easy to catch."""
 
 
 class FileObjError(Exception):

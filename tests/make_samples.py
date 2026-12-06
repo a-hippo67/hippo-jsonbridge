@@ -1,7 +1,7 @@
-"""生成三个"有内容、有坑"的样本文件，供保真测试使用。
+"""生成三个"有内容、有坑"的样本文件，供保真测试使用。  / Generates three "contentful, trap-laden" sample files for fidelity tests.  / Generates three "contentful, trap-laden" sample files for fidelity tests.
 
-刻意加入：中文、混排 run（粗体/斜体）、表格、图片、公式、多个工作表、多张幻灯片。
-这些是 OOXML 里最容易在往返中掉东西的地方。
+刻意加入：中文、混排 run（粗体/斜体）、表格、图片、公式、多个工作表、多张幻灯片。  / deliberately included: Chinese text, mixed runs (bold/italic), tables, images, formulas, multiple sheets, multiple slides.  / deliberately included: Chinese text, mixed runs (bold/italic), tables, images, formulas, multiple sheets, multiple slides.
+这些是 OOXML 里最容易在往返中掉东西的地方。  / these are the places OOXML most easily loses things in a roundtrip.  / these are the places OOXML most easily loses things in a roundtrip.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "samples")
 
-# 1x1 红色 PNG
+# 1x1 红色 PNG  / 1x1 red PNG  / 1x1 red PNG
 PNG_1PX = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 )

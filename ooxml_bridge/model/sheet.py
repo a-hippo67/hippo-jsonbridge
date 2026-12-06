@@ -1,11 +1,11 @@
-"""SpreadsheetML 语义对象：Sheet(工作簿) / Worksheet / Cell / SharedStrings。
+"""SpreadsheetML 语义对象：Sheet(工作簿) / Worksheet / Cell / SharedStrings。  / SpreadsheetML semantic objects: Sheet (workbook) / Worksheet / Cell / SharedStrings.  / SpreadsheetML semantic objects: Sheet (workbook) / Worksheet / Cell / SharedStrings.
 
-Excel 有三处坑，这里都正面处理了：
+Excel 有三处坑，这里都正面处理了：  / Excel has three traps; all handled head-on here:  / Excel has three traps; all handled head-on here:
 
-1. 共享字符串 —— 单元格里存的常常不是文本，而是 ``sst`` 的下标；写文本时要维护
-   索引池并更新 ``count/uniqueCount``，否则 Excel 会报"内容有问题"。
-2. 行/列顺序 —— ``sheetData`` 必须按行列升序，随便 append 会生成非法 XML。
-3. 日期 —— 日期就是个数字，得看单元格样式里的 numFmt 才能还原成年月日。
+1. 共享字符串 —— 单元格里存的常常不是文本，而是 ``sst`` 的下标；写文本时要维护  / 1. Shared strings — a cell often stores not text but an index into ``sst``; writing text must maintain  / 1. Shared strings — a cell often stores not text but an index into ``sst``; writing text must maintain
+   索引池并更新 ``count/uniqueCount``，否则 Excel 会报"内容有问题"。  / the index pool and update ``count/uniqueCount``, or Excel complains "content has problems".  / the index pool and update ``count/uniqueCount``, or Excel complains "content has problems".
+2. 行/列顺序 —— ``sheetData`` 必须按行列升序，随便 append 会生成非法 XML。  / 2. Row/column order — ``sheetData`` must be ascending by row/column; careless append produces invalid XML.  / 2. Row/column order — ``sheetData`` must be ascending by row/column; careless append produces invalid XML.
+3. 日期 —— 日期就是个数字，得看单元格样式里的 numFmt 才能还原成年月日。  / 3. Dates — a date is just a number; only the cell style's numFmt tells how to render it as year-month-day.  / 3. Dates — a date is just a number; only the cell style's numFmt tells how to render it as year-month-day.
 """
 from __future__ import annotations
 
@@ -23,11 +23,11 @@ X = lambda tag: qn("x", tag)
 
 _REF_RE = re.compile(r"^\$?([A-Za-z]{1,3})\$?(\d+)$")
 
-#: Excel 内置的日期/时间 numFmtId
+#: Excel 内置的日期/时间 numFmtId  / Excel builtin date/time numFmtIds  / Excel builtin date/time numFmtIds
 _BUILTIN_DATE_IDS = set(range(14, 23)) | set(range(27, 37)) | set(range(45, 48)) | set(range(50, 59))
 
 
-# ------------------------------------------------------------------ 行列换算
+# ------------------------------------------------------------------ 行列换算  / row/column conversion  / row/column conversion
 
 def col_to_num(letters: str) -> int:
     n = 0
@@ -45,7 +45,7 @@ def num_to_col(n: int) -> str:
 
 
 def parse_ref(ref: str) -> Tuple[int, int]:
-    """``"B3"`` -> ``(3, 2)``（行, 列，均从 1 开始）。"""
+    """``"B3"`` -> ``(3, 2)``（行, 列，均从 1 开始）。 / ``"B3"`` -> ``(3, 2)`` (row, column; both 1-based). / ``"B3"`` -> ``(3, 2)`` (row, column; both 1-based)."""
     match = _REF_RE.match(ref.strip())
     if not match:
         raise ValueError("非法单元格引用: %r" % ref)
@@ -57,24 +57,24 @@ def make_ref(row: int, col: int) -> str:
 
 
 def serial_to_datetime(value: float) -> datetime:
-    """Excel 1900 日期系统序列号 -> datetime。
+    """Excel 1900 日期系统序列号 -> datetime。  / Excel 1900 date-system serial number -> datetime.  / Excel 1900 date-system serial number -> datetime.
 
-    先四舍五入到秒：序列号是浮点数，``09:30`` 这类整点时间直接乘会跑出
-    1 微秒的尾巴（46319.395833333336 * 86400 = 4002299999.99...）。
+    先四舍五入到秒：序列号是浮点数，``09:30`` 这类整点时间直接乘会跑出  / round to seconds first: serials are floats, and whole times like ``09:30`` multiplied directly drift  / round to seconds first: serials are floats, and whole times like ``09:30`` multiplied directly drift
+    1 微秒的尾巴（46319.395833333336 * 86400 = 4002299999.99...）。  / a 1-microsecond tail (46319.395833333336 * 86400 = 4002299999.99...).  / a 1-microsecond tail (46319.395833333336 * 86400 = 4002299999.99...).
     """
     base = datetime(1899, 12, 30)
     return base + timedelta(seconds=round(float(value) * 86400))
 
 
-# ------------------------------------------------------------------ 共享字符串
+# ------------------------------------------------------------------ 共享字符串  / shared strings  / shared strings
 
 class SharedStrings:
-    """``xl/sharedStrings.xml`` 的读写门面。
+    """``xl/sharedStrings.xml`` 的读写门面。  / Read/write facade for ``xl/sharedStrings.xml``.  / Read/write facade for ``xl/sharedStrings.xml``.
 
-    新增条目是**增量追加**，不重建整棵树 —— 原有富文本 run 因此不会被抹平。
+    新增条目是**增量追加**，不重建整棵树 —— 原有富文本 run 因此不会被抹平。  / new entries are **appended incrementally**, never rebuilding the tree — existing rich-text runs therefore survive.  / new entries are **appended incrementally**, never rebuilding the tree — existing rich-text runs therefore survive.
 
-    构造时 ``part`` 可以为 None（文件里还没有这个部件）。只有真正写字符串时
-    才会通过 ``factory`` 建出部件，保证"只读不产生副作用"。
+    构造时 ``part`` 可以为 None（文件里还没有这个部件）。只有真正写字符串时  / ``part`` may be None at construction (the part does not exist in the file yet). Only when strings are actually written  / ``part`` may be None at construction (the part does not exist in the file yet). Only when strings are actually written
+    才会通过 ``factory`` 建出部件，保证"只读不产生副作用"。  / is the part created through ``factory``, guaranteeing "read-only, no side effects".  / is the part created through ``factory``, guaranteeing "read-only, no side effects".
     """
 
     def __init__(self, part: Optional[Part], factory=None):
@@ -89,7 +89,7 @@ class SharedStrings:
 
     @staticmethod
     def _si_text(si: etree._Element) -> str:
-        # 只取 t，跳过 rPh（拼音注音）
+        # 只取 t，跳过 rPh（拼音注音）  / take only t; skip rPh (phonetic annotations)  / take only t; skip rPh (phonetic annotations)
         parts: List[str] = []
         for el in si.iter(X("t")):
             if any(a.tag == X("rPh") for a in el.iterancestors()):
@@ -137,7 +137,7 @@ class SharedStrings:
         return idx
 
 
-# ------------------------------------------------------------------ 单元格
+# ------------------------------------------------------------------ 单元格  / cells  / cells
 
 class Cell:
     kind = "cell"
@@ -200,7 +200,7 @@ class Cell:
             return raw not in ("0", "false", "FALSE")
         if t in ("str", "e", "d"):
             return raw
-        # 数字：可能是日期
+        # 数字：可能是日期  / number: may be a date  / number: may be a date
         try:
             num = float(raw)
         except ValueError:
@@ -231,7 +231,7 @@ class Cell:
         return "<Cell %s=%r>" % (self.coordinate, self.value)
 
 
-# ------------------------------------------------------------------ 工作表
+# ------------------------------------------------------------------ 工作表  / worksheet  / worksheet
 
 class Worksheet:
     kind = "worksheet"
@@ -256,7 +256,7 @@ class Worksheet:
             self.part.mark_dirty()
         return sd
 
-    # ---------- 读 ----------
+    # ---------- 读 ----------  / read  / read
 
     def rows(self) -> Iterator[Tuple[int, List[Cell]]]:
         for row_el in self._sheet_data.findall(X("row")):
@@ -282,7 +282,7 @@ class Worksheet:
         return Cell(self, el, row, col).value if el is not None else None
 
     def cell(self, ref: str) -> Cell:
-        """拿单元格对象（含类型、公式、原始值）。查不到时返回一个空壳。"""
+        """拿单元格对象（含类型、公式、原始值）。查不到时返回一个空壳。 / Fetches a cell object (type, formula, raw value). Returns an empty shell when not found. / Fetches a cell object (type, formula, raw value). Returns an empty shell when not found."""
         row, col = parse_ref(ref)
         el = self._find_cell(row, col)
         if el is None:
@@ -312,7 +312,7 @@ class Worksheet:
         dim = self.root.find(X("dimension"))
         return dim.get("ref") if dim is not None else "A1"
 
-    # ---------- 写 ----------
+    # ---------- 写 ----------  / write  / write
 
     def __setitem__(self, ref: str, value: Any) -> None:
         self.set_cell(ref, value)
@@ -417,7 +417,7 @@ class Worksheet:
         if max_r and max_c:
             dim.set("ref", "A1:%s" % make_ref(max_r, max_c))
 
-    # ---------- 输出 ----------
+    # ---------- 输出 ----------  / output  / output
 
     def to_dict(self) -> Dict[str, Any]:
         rows = []
@@ -433,10 +433,10 @@ class Worksheet:
         return "<Worksheet %r %dx%d>" % (self.title, self.max_row, self.max_column)
 
 
-# ------------------------------------------------------------------ 工作簿
+# ------------------------------------------------------------------ 工作簿  / workbook  / workbook
 
 class Sheet:
-    """一份 .xlsx 的对象视图。"""
+    """一份 .xlsx 的对象视图。 / An object view of a .xlsx. / An object view of a .xlsx."""
 
     kind = "sheet"
 
@@ -451,7 +451,7 @@ class Sheet:
         from ..codec import open_document
         return open_document(src, "xlsx")
 
-    # ---------- 结构 ----------
+    # ---------- 结构 ----------  / structure  / structure
 
     @property
     def sheets(self) -> List[Worksheet]:
@@ -488,7 +488,7 @@ class Sheet:
     def sheetnames(self) -> List[str]:
         return [ws.title for ws in self.sheets]
 
-    # ---------- 共享字符串 ----------
+    # ---------- 共享字符串 ----------  / shared strings  / shared strings
 
     @property
     def shared_strings(self) -> SharedStrings:
@@ -508,7 +508,7 @@ class Sheet:
         self.part.rels.add(RT["sharedStrings"], "sharedStrings.xml")
         return part
 
-    # ---------- 样式（日期判定用） ----------
+    # ---------- 样式（日期判定用） ----------  / styles (for date detection)  / styles (for date detection)
 
     def is_date_style(self, style_index: int) -> bool:
         if style_index < 0:
@@ -535,7 +535,7 @@ class Sheet:
             return False
         if fid in _BUILTIN_DATE_IDS:
             return True
-        # 自定义格式
+        # 自定义格式  / custom format  / custom format
         for fmt in root.findall(X("numFmts") + "/" + X("numFmt")):
             if fmt.get("numFmtId") == str(fid):
                 code = (fmt.get("formatCode") or "").lower()
@@ -544,7 +544,7 @@ class Sheet:
                 return bool(re.search(r"[ymdhs]", code)) and "0.00" not in code
         return False
 
-    # ---------- 编辑 ----------
+    # ---------- 编辑 ----------  / edit  / edit
 
     def add_sheet(self, title: str) -> Worksheet:
         existing = {ws.title for ws in self.sheets}
@@ -574,7 +574,7 @@ class Sheet:
         self._sheets = None
         return ws
 
-    # ---------- 输出 ----------
+    # ---------- 输出 ----------  / output  / output
 
     def to_dict(self) -> Dict[str, Any]:
         return {
