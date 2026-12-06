@@ -26,7 +26,7 @@ from fileobj.core import build as _build, load as _load, roundtrip as _roundtrip
 from fileobj.errors import BuildError, FileObjError, UnknownFormat
 from fileobj.registry import handlers_for_ext
 
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 
 __all__ = [
     "word", "excel", "ppt", "image", "audio", "video", "archive",

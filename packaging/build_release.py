@@ -92,6 +92,8 @@ def main():
             sys.exit("cx_Freeze 未产出 MSI")
         msi_dst = os.path.join(REL, "jsonbridge-%s-win64.msi" % VER)
         shutil.copy2(msi_src, msi_dst)
+        # 单个 MSI 支持双语安装：默认英文，内嵌 zh-CN 变换，按系统区域自动切换。
+        run([PY, os.path.join("packaging", "localize_msi.py"), msi_dst])
         print("msi:", msi_dst, flush=True)
 
     print("DONE ->", APP, flush=True)
