@@ -309,15 +309,15 @@ python tests/test_jsontool.py         # 33 项 (链式门面 chained facade)
 python tests/test_external.py         # 15 项 (外接协议 external protocol)
 python tests/test_anim.py             # 23 项 (动画/MP4 animation)
 python tests/test_qtgui_tools.py      # 40 项 (能力层，无需 Qt capability layer)
-QT_QPA_PLATFORM=offscreen python tests/test_qtgui_app.py   # 25 项 (无头 GUI headless GUI)
+QT_QPA_PLATFORM=offscreen python tests/test_qtgui_app.py   # 26 项 (无头 GUI headless GUI)
 python tests/test_lowmem_preview.py   # 6 项 (低内存 + 预览)
 python tests/test_inspect.py          # 10 项 (深度检查引擎 deep inspection)
 python tests/test_web.py              # 10 项 (Web 工作台 + 三模式嵌合 tri-mode)
 python tests/test_expand.py           # 12 项 (工具树/PDF/Office/笔记/3D视频 tool tree etc.)
-cd ../ooxml-bridge && python tests/test_bridge.py         # 33 项
+python tests/test_bridge.py         # 36 项 (OOXML 语义包 / OOXML semantic packages)
 ```
 
-合计 **241 项全绿**。56 个手工构造样本（含 UTF-16 BOM 的 reg、ID3v1.1、嵌套 docx 的 zip、多 chunk glb、手写 Ogg CRC…）逐个做 roundtrip 实测。
+合计 **242 项全绿**。56 个手工构造样本（含 UTF-16 BOM 的 reg、ID3v1.1、嵌套 docx 的 zip、多 chunk glb、手写 Ogg CRC…）逐个做 roundtrip 实测。
 
 **242 tests, all green.** 56 hand-built samples (UTF-16 BOM reg, ID3v1.1, zip-nested docx,
 multi-chunk glb, hand-written Ogg CRC…) each verified by real roundtrips.
